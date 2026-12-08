@@ -35,6 +35,7 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
 .ic.ppl::after{content:"";width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 9px 0 2px #fff;transform:translateY(-3px)}
 .sp{flex:1}
 #gbtn{pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#fff;color:#1f1f1f;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer}
+#fbbtn{pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#1877f2;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer}
 #gbtn.in{background:rgba(255,255,255,.75);font-weight:600}
 #gbtn:focus-visible{outline:2px solid var(--red)}
 #reset,#theme{pointer-events:auto;font:600 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 12px;min-height:36px;background:rgba(255,255,255,.75);color:#173a2c;cursor:pointer}
@@ -73,6 +74,7 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
     <span class="pill"><span class="ic ppl"></span><span id="served">0</span><small>clientes</small></span>
     <span class="sp"></span>
     <button id="gbtn" type="button" hidden>Entrar com Google</button>
+    <button id="fbbtn" type="button" hidden>Entrar com Facebook</button>
     <button id="vbtn" type="button" hidden>🏘 Vila</button>
     <button id="theme" type="button">Cores</button>
     <button id="reset" type="button">Recomeçar</button>
@@ -185,7 +187,7 @@ function cloudPush(){if(!cloud||cloudBusy)return;const js=JSON.stringify(G);if(j
 
 // ===== login com Google (Firebase) — só ativo quando o site define window.FB_CFG =====
 const FB_CFG=window.FB_CFG||null;let fbUser=null,fbApi=null,fbOutArm=0;
-function updLogin(){const b=document.getElementById('gbtn');if(!b)return;if(!FB_CFG){b.hidden=true;return}b.hidden=false;
+function updLogin(){const b=document.getElementById('gbtn'),fb=document.getElementById('fbbtn');if(!b)return;if(fb)fb.hidden=!FB_CFG||!!fbUser;if(!FB_CFG){b.hidden=true;return}b.hidden=false;
  if(fbUser){b.classList.add('in');b.textContent=fbOutArm?'Toque de novo para sair':'Sair ('+((fbUser.displayName||fbUser.email||'conta').split(' ')[0])+')'}
  else{b.classList.remove('in');b.textContent='Entrar com Google'}}
 async function fbInit(){if(!FB_CFG)return;updLogin();
@@ -201,7 +203,7 @@ async function fbInit(){if(!FB_CFG)return;updLogin();
     cloudLast=d&&d.v?d.v:''}catch(e){cloudLast=''}
    cloud={set:d=>FS.setDoc(ref,d)};vilaStart(u,FS,db);float(P.x,P.y,'Progresso salvo na sua conta Google','#1d6b3a');cloudPush()});
   setInterval(cloudPush,12000);
-  setTimeout(()=>{if(!fbUser)toast('Não perca seu progresso!','Toque em "Entrar com Google" no topo da tela.')},4000);
+  setTimeout(()=>{if(!fbUser)toast('Não perca seu progresso!','Entre com Google ou Facebook no topo da tela.')},4000);
  }catch(e){const b=document.getElementById('gbtn');if(b)b.hidden=true}}
 
 // ===== VILA: amigos, saques, vingança, ranking e presentes =====
@@ -279,11 +281,11 @@ document.getElementById('vila').addEventListener('click',e=>{e.stopPropagation()
  else if(v==='cam'){const c=G.cams||0,cost=c?2000:900;if(G.coins<cost){vMsg('Dinheiro insuficiente.');done();return}G.coins-=cost;G.cams=c+1;save();vilaBeat();vilaRender();vMsg('📹 Câmeras nível '+G.cams+' instaladas!');done()}else done()});
 ['pointerdown','touchstart','mousedown'].forEach(ev=>document.getElementById('vila').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 document.getElementById('vbtn').addEventListener('click',e=>{e.stopPropagation();vilaOpen()});updVila();
-async function fbLogin(){if(!fbApi)return;const {auth,AU}=fbApi;
+async function fbLogin(kind){if(!fbApi)return;const {auth,AU}=fbApi;
  if(fbUser){if(!fbOutArm){fbOutArm=1;updLogin();setTimeout(()=>{fbOutArm=0;updLogin()},3000);return}
   save();cloudPush();fbOutArm=0;await AU.signOut(auth);return}
- const prov=new AU.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
- try{await AU.signInWithPopup(auth,prov)}catch(e){if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request'){try{await AU.signInWithRedirect(auth,prov)}catch(_){}}}}
+ const prov=kind==='fb'?new AU.FacebookAuthProvider():new AU.GoogleAuthProvider();if(kind!=='fb')prov.setCustomParameters({prompt:'select_account'});
+ try{await AU.signInWithPopup(auth,prov)}catch(e){if(e&&e.code==='auth/account-exists-with-different-credential'){toast('Conta já existe','Esse e-mail já entrou pelo outro botão. Use o mesmo de antes.');return}if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request'){try{await AU.signInWithRedirect(auth,prov)}catch(_){}}}}
 let wandT=0,wandFx=null;
 let G=load(),P,GER=null,THV=[],SEGS=[],thiefT=600,REPS,ESS,FX,cust,fl,pc,fxT,T,saveT,hintT,spawnT,ci,cci,qn,pt,leaveT,stallOcc,seatOcc,stCl,faxClaim,TG=null,hintText='';
 function init(){
@@ -1095,7 +1097,8 @@ let themeI=0;try{themeI=+localStorage.getItem('mm3dTheme')||0}catch(e){}
 function onReady(){themeI%=R3.nThemes;R3.applyTheme(themeI)}
 {const db=document.getElementById('drop');db.addEventListener('pointerdown',e=>e.stopPropagation());db.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});db.addEventListener('click',e=>{e.stopPropagation();dropCarry()});
  setInterval(()=>{const on=P.carry.n>0;if(db.style.display!==(on?'block':'none'))db.style.display=on?'block':'none'},150)}
-document.getElementById('gbtn').addEventListener('click',e=>{e.stopPropagation();save();fbLogin()});
+document.getElementById('gbtn').addEventListener('click',e=>{e.stopPropagation();save();fbLogin('g')});
+document.getElementById('fbbtn').addEventListener('click',e=>{e.stopPropagation();save();fbLogin('fb')});
 fbInit();
 document.getElementById('theme').addEventListener('click',()=>{if(!R3)return;themeI=(themeI+1)%R3.nThemes;const n=R3.applyTheme(themeI);float(P.x,P.y,'Cores: '+n,'#173a2c');try{localStorage.setItem('mm3dTheme',themeI)}catch(e){}});
 const rb=document.getElementById('reset');let armed=0;
