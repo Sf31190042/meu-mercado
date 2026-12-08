@@ -192,11 +192,7 @@ let cloud=null,cloudBusy=false,cloudLast='';
 function save(){G.savedAt=Date.now();const js=JSON.stringify(G);try{localStorage.setItem('meuMercado3d',js)}catch(e){}}
 function cloudPush(){if(!cloud||cloudBusy)return;const js=JSON.stringify(G);if(js===cloudLast)return;cloudBusy=true;
  cloud.set({v:js,at:G.savedAt||Date.now()}).then(()=>{cloudLast=js}).catch(()=>{}).finally(()=>{cloudBusy=false})}
-(async()=>{try{if(!window.claude||!window.claude.use)return;const db=await window.claude.use('db'),user=await window.claude.use('user');if(!db||!user)return;
- const id=await user.id();if(!id)return;const ref=db.collection('data/users/'+id).doc('save');
- const snap=await Promise.race([ref.get(),new Promise((_,r)=>setTimeout(()=>r('t'),10000))]);
- if(snap.exists){const d=snap.data();if(d&&d.v){const g=normalize(JSON.parse(d.v));if(g&&((d.at||0)>(G.savedAt||0)||(g.served||0)>(G.served||0))){G=g;init();try{localStorage.setItem('meuMercado3d',d.v)}catch(e){}float(P.x,P.y,'Progresso recuperado!','#1d6b3a')}}}
- cloudLast=snap.exists&&snap.data()?snap.data().v:'';cloud=ref;cloudPush();setInterval(cloudPush,12000)}catch(e){}})();
+
 
 // ===== login com Google (Firebase) — só ativo quando o site define window.FB_CFG =====
 const FB_CFG=window.FB_CFG||null;let fbUser=null,fbApi=null,fbOutArm=0;

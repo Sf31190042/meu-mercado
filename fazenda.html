@@ -58,7 +58,7 @@ const KEY='meuMercado3d';
 let G=null;try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!G)G={coins:0,served:0};
 const CROPS=[{k:'frutas',n:'Frutas',col:'#e8453c',sell:2},{k:'trigo',n:'Trigo',col:'#e0b84a',sell:2},{k:'cana',n:'Cana',col:'#6dbb4a',sell:3}];
-const ROWCROP=r=>[0,1,2,0,1,2][r%6];
+const ROWCROP=r=>r%3;
 function farmFresh(){return{own:0,rows:2,plots:[],st:[0,0,0],staff:0,irrig:0,adubo:0,padPaid:{},expPaid:0}}
 function farmNorm(){if(!G.farm)G.farm=farmFresh();const F=G.farm;const d=farmFresh();for(const k in d)if(F[k]==null)F[k]=d[k];
  while(F.plots.length<F.rows*4)F.plots.push({s:0,t:0});return F}
@@ -79,7 +79,7 @@ document.getElementById('back').addEventListener('click',e=>{e.stopPropagation()
 if(!F.own){document.getElementById('lock').style.display='grid'}
 
 /* ============ REGRAS DA FAZENDA (unidades do mundo 3D) ============ */
-const PS=2.4,GAP=.6,FX0=2,FZ0=4,MAXROWS=6;
+const PS=2.4,GAP=.6,FX0=2,FZ0=4,MAXROWS=12;
 const plotPos=i=>{const r=Math.floor(i/4),c=i%4;return{x:FX0+c*(PS+GAP),z:FZ0+r*(PS+GAP),r,c}};
 const inR=(o,r)=>o.x>r.x&&o.x<r.x+r.w&&o.z>r.z&&o.z<r.z+r.h;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -195,8 +195,8 @@ function start3D(){
  const g0=mesh(new THREE.PlaneGeometry(200,200),'#86cf5e',0,-.02,10,{recv:true,noCast:true});g0.rotation.x=-Math.PI/2;scene.add(g0);
  const path=mesh(new THREE.PlaneGeometry(4,40),'#d8c08a',-2.2,-.01,14,{recv:true,noCast:true});path.rotation.x=-Math.PI/2;scene.add(path);
  // cerca
- const fenceM=M('#b07a45');for(let z=-2;z<=34;z+=2){scene.add(mesh(box(.15,.9,.15),fenceM,-10,.45,z));scene.add(mesh(box(.15,.9,.15),fenceM,FX0+12.4,.45,z))}
- scene.add(mesh(box(.08,.12,36),fenceM,-10,.7,16));scene.add(mesh(box(.08,.12,36),fenceM,FX0+12.4,.7,16));
+ const fenceM=M('#b07a45');for(let z=-2;z<=52;z+=2){scene.add(mesh(box(.15,.9,.15),fenceM,-10,.45,z));scene.add(mesh(box(.15,.9,.15),fenceM,FX0+12.4,.45,z))}
+ scene.add(mesh(box(.08,.12,54),fenceM,-10,.7,25));scene.add(mesh(box(.08,.12,54),fenceM,FX0+12.4,.7,25));
  // galpão
  {const b=new THREE.Group();b.add(mesh(box(BARN.w,3.2,BARN.h),'#c2402f',0,1.6,0));
   for(const sd of [-1,1]){const r=mesh(box(BARN.w/2*1.22,.22,BARN.h+.5),'#6b4a3a',sd*BARN.w/4,3.75,0);r.rotation.z=-sd*.6;b.add(r)}
