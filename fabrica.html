@@ -119,14 +119,17 @@ const PADS=[
  {k:'supply',x:-9.4,z:14.4,w:3.2,h:2.6,label:'Comprar do fornecedor'},
  {k:'ops',x:-4.2,z:14.4,w:3.2,h:2.6,label:'Operários',titles:['Contratar operário','2º operário','3º operário','4º operário'],max:4,cost:l=>[500,1100,2200,4000][l]},
  {k:'speed',x:-.6,z:14.4,w:3.2,h:2.6,label:'Máquinas rápidas',titles:['Máquinas nível 2','Máquinas nível 3'],max:2,cost:l=>[1200,3000][l]},
- {k:'ship',x:42,z:11.4,w:3.4,h:2.6,label:'Enviar ao mercado'}];
+ {k:'ship',x:42,z:11.4,w:3.4,h:2.6,label:'Enviar ao mercado'},
+ {k:'cam',x:3,z:14.4,w:3.2,h:2.6,label:'Câmeras',titles:['Instalar câmeras','Câmeras HD'],max:2,cost:l=>[40000,90000][l]},
+ {k:'alarm',x:6.6,z:14.4,w:3.2,h:2.6,label:'Alarme',titles:['Instalar alarme'],max:1,cost:()=>60000},
+ {k:'segF',x:10.2,z:14.4,w:3.2,h:2.6,label:'Seguranças',titles:['Contratar segurança','2º segurança'],max:2,cost:l=>[80000,160000][l]}];
 const expPad=()=>({x:MX(B.mach)-1.6,z:4.8,w:3.2,h:3});
 
 // veículos: caminhão grande de entrada (fazenda ou fornecedor) e caminhão de entrega ao mercado
 const INT={st:'away',t:0,load:null,from:''},OUTT={st:'dock',t:0,n:0};
 const FORK={x:-15,z:7,mv:false,carry:0,tgt:null};
 let TRK=null,TRKIN=null;
-let P={x:-4,z:8,mv:false,carry:{t:'',k:-1,n:0},id:'me'},OPS=[],fl=[],T=0,saveT=0,padHold={k:'',t:0,f:-1},frameN=0,hintText='';
+let P={x:-4,z:8,mv:false,carry:{t:'',k:-1,n:0},id:'me'},OPS=[],SEGF=[],fl=[],T=0,saveT=0,padHold={k:'',t:0,f:-1},frameN=0,hintText='';
 const speed=()=>7*[1,1.3,1.6][G.tenis||0]*(((G.rocketUntil||0)>Date.now())?1.6:1);
 function float(x,z,s,c){fl.push({x,z,s,c:c||'#1d6b3a',t:1.6,h:2})}
 let payLock=false,lastPayF=-9;
@@ -178,6 +181,9 @@ function update(dt){T+=dt;frameN++;
   else if(p.k==='ship'){if(hold('ship',dt,.7))ship()}}
  {const e=expPad();if(inR(P,e)){if(B.mach<NM){const c=MACH[B.mach].cost;if(pay(B,'expPaid',c,dt)){B.expPaid=0;B.mach++;float(e.x+1.6,e.z,'Nova máquina: '+MACH[B.mach-1].n+'!');save()}}
   else if(!farmOwn()){if(pay(B,'farmPaid',FARM_COST,dt)){B.farmPaid=0;if(!G.farm)G.farm={};G.farm.own=1;float(e.x+1.6,e.z,'Fazenda comprada!');save();document.getElementById('farmB').hidden=false}}}}
+ // seguranças fazem ronda pela fábrica
+ while(SEGF.length<(B.segF||0)){const k=SEGF.length;SEGF.push({x:k?40:-12,z:k?5.5:12,mv:true,id:'sg'+k,carry:{t:'',k:-1,n:0},wp:0,path:k?[[40,5.5],[40,12],[-12,12],[-12,5.5]]:[[-12,12],[44,12],[44,9.5],[-12,9.5]]})}
+ SEGF.forEach(g=>{const w=g.path[g.wp],dx=w[0]-g.x,dz=w[1]-g.z,d=Math.hypot(dx,dz);if(d<.15){g.wp=(g.wp+1)%g.path.length;return}const st=Math.min(d,2.2*dt);g.x+=dx/d*st;g.z+=dz/d*st;g.mv=true});
  // operários
  while(OPS.length<(B.ops||0)){const k=OPS.length;OPS.push({x:-4+k,z:12,mv:false,carry:{t:'',k:-1,n:0},id:'op'+k,tgt:null,t:0,path:null})}
  OPS.forEach((o,k)=>{
@@ -334,6 +340,9 @@ function start3D(){
   x.save();rrect(x,6,6,w-12,h-14,26);x.clip();x.fillStyle='#ffd257';x.fillRect(0,6+(h-14)*(1-f),w,(h-14)*f);x.restore();
   x.setLineDash([16,10]);x.strokeStyle=state==='act'?'#2f7fd1':'#3fae78';x.lineWidth=7;rrect(x,16,16,w-32,h-34,18);x.stroke();x.setLineDash([]);
   x.textAlign='center';x.textBaseline='middle';x.font=FONT(title.length>14?21:26);x.fillStyle='#1d5a3f';x.fillText(title,w/2,h*.36);x.font=FONT(state==='act'?26:38);x.fillStyle=state==='act'?'#2f5fa8':'#b07400';x.fillText(price,w/2,h*.66);pd.T.t.needsUpdate=true}
+ const secV={cams:[],alarm:new THREE.Group()};
+ [0,8,16,24,32,40].forEach(x=>{const c=new THREE.Group();c.position.set(x,2.6,-.2);const h=new THREE.Group();c.add(h);c.add(mesh(box(.2,.3,.2),'#2f3238',0,.15,0));h.add(mesh(box(.22,.22,.6),'#e9eaee',0,0,.3));h.add(mesh(sph(.06),'#ff3b30',0,0,.62));c.userData.h=h;c.visible=false;scene.add(c);secV.cams.push(c)});
+ secV.alarm.position.set(-13,2.4,-.25);secV.alarm.add(mesh(box(.9,.5,.15),'#e9eaee',0,0,0));const lampM=mesh(cyl(.18,.22,.3,14),new THREE.MeshBasicMaterial({color:'#7a1d18'}),0,.42,0);secV.alarm.add(lampM);secV.lamp=lampM;secV.alarm.visible=false;scene.add(secV.alarm);
  const padsM=PADS.map(p=>{const pd=padMesh(p.w,p.h);pd.m.position.set(p.x+p.w/2,.03,p.z+p.h/2);return pd});
  // pilhas (caixinhas)
  function fillPile(grp,n,col,maxShow,cols){const k=n+'|'+col;if(grp.userData.k===k)return;grp.userData.k=k;while(grp.children.length)grp.remove(grp.children[0]);
@@ -346,6 +355,7 @@ function start3D(){
    const MAPN={walk:'Walk',sprint:'Run',idle:'Idle'};S.play=(n,ts)=>{if(!acts[n])n=MAPN[n]||'Idle';if(!acts[n])return;if(S.cur===n){acts[n].timeScale=ts||1;return}const a=acts[n];a.reset();a.timeScale=ts||1;a.fadeIn(.15).play();if(S.cur&&acts[S.cur])acts[S.cur].fadeOut(.15);S.cur=n};S.play('idle')}
   else g.add(mesh(new THREE.CapsuleGeometry(.3,.5,4,10),kind==='me'?'#e8453c':'#f2a33a',0,.7,0));
   if(kind==='op'){g.add(mesh(sph(.4),'#f2c230',0,1.62,0));g.children[g.children.length-1].scale.set(1,.55,1)}
+  if(kind==='seg'){g.add(mesh(cyl(.3,.33,.16,16),'#1f3c7a',0,1.78,0));g.add(mesh(box(.5,.22,.05),'#f2c230',0,1.15,.24))}
   const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.52,28),new THREE.MeshBasicMaterial({color:'#fff',transparent:true,opacity:kind==='me'?.9:0,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.02;g.add(ring);
   S.carry=new THREE.Group();S.carry.position.set(0,.95,.75);g.add(S.carry);S.key='';S.yaw=0;S.px=null;scene.add(g);return S}
  function syncChar(o,kind,dt){let S=chars.get(o.id);if(!S){S=makeChar(kind);chars.set(o.id,S)}S.seen=true;
@@ -386,7 +396,8 @@ function start3D(){
    else if(!farmOwn()){t='Comprar fazenda';pr='$'+Math.ceil(FARM_COST-(B.farmPaid||0)).toLocaleString('pt-BR');f=(B.farmPaid||0)/FARM_COST}
    else{t='Fábrica completa';pr='✔';f=0}
    drawPad({T:lockT},t,pr,f,'')}
-  chars.forEach(S=>S.seen=false);syncChar(P,'me',dt);OPS.forEach(o=>syncChar(o,'op',dt));chars.forEach((S,id)=>{if(!S.seen){scene.remove(S.g);chars.delete(id)}});
+  chars.forEach(S=>S.seen=false);syncChar(P,'me',dt);OPS.forEach(o=>syncChar(o,'op',dt));SEGF.forEach(o=>syncChar(o,'seg',dt));
+  secV.cams.forEach((c,i)=>{c.visible=i<(B.cam?(B.cam>1?6:3):0);c.userData.h.rotation.y=Math.sin(T*.6+i)*.7});secV.alarm.visible=!!B.alarm;secV.lamp.material.color.set(B.alarm&&Math.sin(T*3)>.6?'#ff3b30':'#7a1d18');chars.forEach((S,id)=>{if(!S.seen){scene.remove(S.g);chars.delete(id)}});
   renderer.render(scene,camera);
   document.getElementById('coins').textContent=Math.floor(G.coins).toLocaleString('pt-BR');
   document.getElementById('stockT').textContent='Insumos: '+RAW.map((r,i)=>B.raw[i]?B.raw[i]+' '+r.n.toLowerCase():'').filter(Boolean).join(' · ')||'Insumos: nenhum';
