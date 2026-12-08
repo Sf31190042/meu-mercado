@@ -194,10 +194,10 @@ async function fbLogin(){if(!fbApi)return;const {auth,AU}=fbApi;
  const prov=new AU.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
  try{await AU.signInWithPopup(auth,prov)}catch(e){if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request'){try{await AU.signInWithRedirect(auth,prov)}catch(_){}}}}
 let wandT=0,wandFx=null;
-let G=load(),P,GER=null,THV=[],SEGS=[],thiefT=60,REPS,ESS,FX,cust,fl,pc,fxT,T,saveT,hintT,spawnT,ci,cci,qn,pt,leaveT,stallOcc,seatOcc,stCl,faxClaim,TG=null,hintText='';
+let G=load(),P,GER=null,THV=[],SEGS=[],thiefT=180,REPS,ESS,FX,cust,fl,pc,fxT,T,saveT,hintT,spawnT,ci,cci,qn,pt,leaveT,stallOcc,seatOcc,stCl,faxClaim,TG=null,hintText='';
 function init(){
  P={x:200,y:300,mv:false,carry:{k:-1,n:0,box:false},id:'me'};
- GER=null;THV=[];SEGS=[];thiefT=60;REPS=[];ESS=[];cust=[];fl=[];pc=[];fxT=0;T=0;saveT=0;hintT=0;spawnT=1;ci=[0,0,0,0,0,0,0];wandT=0;wandFx=null;cci=0;qn=0;pt=0;leaveT=0;
+ GER=null;THV=[];SEGS=[];thiefT=180;REPS=[];ESS=[];cust=[];fl=[];pc=[];fxT=0;T=0;saveT=0;hintT=0;spawnT=1;ci=[0,0,0,0,0,0,0];wandT=0;wandFx=null;cci=0;qn=0;pt=0;leaveT=0;
  stallOcc=[null,null];seatOcc=[null,null,null];stCl=[0,0];faxClaim=[0,0];
  FX={x:BATH.home.x,y:BATH.home.y,mv:false,path:[],st:'idle',job:-1,t:0,uni:'#5b8def',id:'fx'};
 }
@@ -330,7 +330,7 @@ function update(dt){
     else tg=pick([{x:120,y:450},{x:330,y:450},{x:200,y:560},{x:Math.min(worldW()-60,520),y:450}]);
     GER.path=route(GER,tg);GER.t=1.5+Math.random()*2}}}
  // ===== ladrões =====
- if(G.exp>=2&&G.served>=40){thiefT-=dt;if(thiefT<=0){thiefT=45+Math.random()*45;
+ if(G.exp>=2&&G.served>=40){thiefT-=dt;if(thiefT<=0){thiefT=180+Math.random()*120;
   const act=THV.filter(t=>t.st==='in'||t.st==='steal'||t.st==='run').length,tg=OS.filter(j=>shS(j).stock>=3);
   if(act<(G.exp>=4?2:1)&&tg.length){const j=pick(tg),d=SHD(j),th={x:200,y:760,st:'in',j,t:0,mv:false,id:'th'+Math.random(),carry:{k:d.prod,n:0,box:false},col:'#2b2b2b',hair:'#111'};
    th.path=route(th,{x:d.stand.x+18,y:d.stand.y});THV.push(th);float(200,640,'Cuidado: entrou um ladrão!','#c0392b')}}}
