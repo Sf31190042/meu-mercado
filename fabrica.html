@@ -60,8 +60,9 @@ const KEY='meuMercado3d';
 let G=null;try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!G)G={coins:0,served:0};
 // INSUMOS: os que vêm da fazenda (farm = índice no galpão da fazenda) e os que vêm do fornecedor. A água é encanada (grátis).
-const RAW=[{n:'Trigo',col:'#e0b84a',farm:1},{n:'Leite cru',col:'#f4f4f4',farm:3},{n:'Carne bruta',col:'#b5403f',farm:4},{n:'Cereal',col:'#f2c230',farm:2},
- {n:'Açúcar',col:'#ffffff',price:4},{n:'Chocolate',col:'#5a3420',price:6},{n:'Xarope de guaraná',col:'#8b1e1e',price:5},{n:'Limpeza a granel',col:'#7a6fd6',price:4}];
+// preço do fornecedor: ~45% do preço de venda do produto final no mercado
+const RAW=[{n:'Trigo',col:'#e0b84a',farm:1,price:2.2},{n:'Leite cru',col:'#f4f4f4',farm:3,price:2.7},{n:'Carne bruta',col:'#b5403f',farm:4,price:5.4},{n:'Cereal',col:'#f2c230',farm:2,price:3.1},
+ {n:'Açúcar',col:'#ffffff',price:1.5},{n:'Chocolate',col:'#5a3420',price:3},{n:'Xarope de guaraná',col:'#8b1e1e',price:2},{n:'Limpeza a granel',col:'#7a6fd6',price:4}];
 // MÁQUINAS: receita = lista de insumos (1 de cada faz 1 produto). água = usa água encanada.
 const MACH=[
  {n:'Padaria',rec:[0],agua:1,out:0,col:'#d9963f',cost:0},
@@ -120,10 +121,7 @@ const PADS=[
  {k:'ops',x:-4.2,z:14.4,w:3.2,h:2.6,label:'Operários',titles:['Contratar operário','2º operário','3º operário','4º operário'],max:4,cost:l=>[500,1100,2200,4000][l]},
  {k:'speed',x:-.6,z:14.4,w:3.2,h:2.6,label:'Máquinas rápidas',titles:['Máquinas nível 2','Máquinas nível 3'],max:2,cost:l=>[1200,3000][l]},
  {k:'ship',x:42,z:11.4,w:3.4,h:2.6,label:'Enviar ao mercado'},
- {k:'cam',x:3,z:14.4,w:3.2,h:2.6,label:'Câmeras',titles:['Instalar câmeras','Câmeras HD'],max:2,cost:l=>[40000,90000][l]},
- {k:'alarm',x:6.6,z:14.4,w:3.2,h:2.6,label:'Alarme',titles:['Instalar alarme'],max:1,cost:()=>60000},
- {k:'segF',x:10.2,z:14.4,w:3.2,h:2.6,label:'Seguranças',titles:['Contratar segurança','2º segurança'],max:2,cost:l=>[80000,160000][l]},
- {k:'ger',x:13.8,z:14.4,w:3.2,h:2.6,label:'Gerente de expedição',titles:['Gerente de expedição'],max:1,cost:()=>30000}];
+ {k:'ger',x:3,z:14.4,w:3.2,h:2.6,label:'Gerente de expedição',titles:['Gerente de expedição'],max:1,cost:()=>30000}];
 const expPad=()=>({x:MX(B.mach)-1.6,z:4.8,w:3.2,h:3});
 
 // veículos: caminhão grande de entrada (fazenda ou fornecedor) e caminhão de entrega ao mercado
@@ -144,7 +142,7 @@ function orderFarm(){if(INT.st!=='away')return float(-11,14,'Já tem um caminhã
  usedRaw().forEach(r=>{if(RAW[r].farm==null)return;const q=Math.min((F.st&&F.st[RAW[r].farm])||0,60);if(q>0){F.st[RAW[r].farm]-=q;load[r]=q;n+=q}});
  if(!n)return float(-11,14,'A fazenda não tem produção pronta para a fábrica','#c0392b');INT.st='coming';INT.t=0;INT.load=load;INT.from='fazenda';float(-11,14,'Caminhão da fazenda a caminho');save()}
 function orderSupply(){if(INT.st!=='away')return float(-8,14,'Já tem um caminhão a caminho','#c0392b');const load=Array(NR).fill(0);let cost=0;
- usedRaw().forEach(r=>{if(RAW[r].farm!=null&&farmOwn())return;const q=20*MACH.slice(0,B.mach).filter(m=>m.rec.includes(r)).length;load[r]=q;cost+=q*(RAW[r].price||3)});
+ usedRaw().forEach(r=>{if(RAW[r].farm!=null&&farmOwn())return;const q=20*MACH.slice(0,B.mach).filter(m=>m.rec.includes(r)).length;load[r]=q;cost+=q*(RAW[r].price||3)});cost=Math.round(cost);
  if(!cost)return float(-8,14,'Tudo que você usa vem da fazenda','#c0392b');if(G.coins<cost)return float(-8,14,'Custa $'+cost.toLocaleString('pt-BR')+': sem dinheiro','#c0392b');
  G.coins-=cost;INT.st='coming';INT.t=0;INT.load=load;INT.from='fornecedor';float(-8,14,'Pedido feito: -$'+cost.toLocaleString('pt-BR'));save()}
 // transporte de caixas (jogador e operários)
@@ -187,9 +185,6 @@ function update(dt){T+=dt;frameN++;
   if(OUTT.st==='dock'&&B.out.reduce((a,b)=>a+b,0)>=10)ship();
   if(INT.st==='away'){const need=usedRaw().some(r=>B.raw[r]<15);if(need){const F=G.farm,farmHas=farmOwn()&&F&&F.st&&usedRaw().some(r=>RAW[r].farm!=null&&(F.st[RAW[r].farm]||0)>0);
    if(farmHas&&usedRaw().some(r=>RAW[r].farm!=null&&B.raw[r]<15))orderFarm();else if(usedRaw().some(r=>(RAW[r].farm==null||!farmOwn())&&B.raw[r]<15))orderSupply()}}}}
- // seguranças fazem ronda pela fábrica
- while(SEGF.length<(B.segF||0)){const k=SEGF.length;SEGF.push({x:k?40:-12,z:k?5.5:12,mv:true,id:'sg'+k,carry:{t:'',k:-1,n:0},wp:0,path:k?[[40,5.5],[40,12],[-12,12],[-12,5.5]]:[[-12,12],[44,12],[44,9.5],[-12,9.5]]})}
- SEGF.forEach(g=>{const w=g.path[g.wp],dx=w[0]-g.x,dz=w[1]-g.z,d=Math.hypot(dx,dz);if(d<.15){g.wp=(g.wp+1)%g.path.length;return}const st=Math.min(d,2.2*dt);g.x+=dx/d*st;g.z+=dz/d*st;g.mv=true});
  // operários
  while(OPS.length<(B.ops||0)){const k=OPS.length;OPS.push({x:-4+k,z:12,mv:false,carry:{t:'',k:-1,n:0},id:'op'+k,tgt:null,t:0,path:null})}
  OPS.forEach((o,k)=>{
@@ -347,9 +342,6 @@ function start3D(){
   x.save();rrect(x,6,6,w-12,h-14,26);x.clip();x.fillStyle='#ffd257';x.fillRect(0,6+(h-14)*(1-f),w,(h-14)*f);x.restore();
   x.setLineDash([16,10]);x.strokeStyle=state==='act'?'#2f7fd1':'#3fae78';x.lineWidth=7;rrect(x,16,16,w-32,h-34,18);x.stroke();x.setLineDash([]);
   x.textAlign='center';x.textBaseline='middle';x.font=FONT(title.length>14?21:26);x.fillStyle='#1d5a3f';x.fillText(title,w/2,h*.36);x.font=FONT(state==='act'?26:38);x.fillStyle=state==='act'?'#2f5fa8':'#b07400';x.fillText(price,w/2,h*.66);pd.T.t.needsUpdate=true}
- const secV={cams:[],alarm:new THREE.Group()};
- [0,8,16,24,32,40].forEach(x=>{const c=new THREE.Group();c.position.set(x,2.6,-.2);const h=new THREE.Group();c.add(h);c.add(mesh(box(.2,.3,.2),'#2f3238',0,.15,0));h.add(mesh(box(.22,.22,.6),'#e9eaee',0,0,.3));h.add(mesh(sph(.06),'#ff3b30',0,0,.62));c.userData.h=h;c.visible=false;scene.add(c);secV.cams.push(c)});
- secV.alarm.position.set(-13,2.4,-.25);secV.alarm.add(mesh(box(.9,.5,.15),'#e9eaee',0,0,0));const lampM=mesh(cyl(.18,.22,.3,14),new THREE.MeshBasicMaterial({color:'#7a1d18'}),0,.42,0);secV.alarm.add(lampM);secV.lamp=lampM;secV.alarm.visible=false;scene.add(secV.alarm);
  const padsM=PADS.map(p=>{const pd=padMesh(p.w,p.h);pd.m.position.set(p.x+p.w/2,.03,p.z+p.h/2);return pd});
  // pilhas (caixinhas)
  function fillPile(grp,n,col,maxShow,cols){const k=n+'|'+col;if(grp.userData.k===k)return;grp.userData.k=k;while(grp.children.length)grp.remove(grp.children[0]);
@@ -403,8 +395,7 @@ function start3D(){
    else if(!farmOwn()){t='Comprar fazenda';pr='$'+Math.ceil(FARM_COST-(B.farmPaid||0)).toLocaleString('pt-BR');f=(B.farmPaid||0)/FARM_COST}
    else{t='Fábrica completa';pr='✔';f=0}
    drawPad({T:lockT},t,pr,f,'')}
-  chars.forEach(S=>S.seen=false);syncChar(P,'me',dt);OPS.forEach(o=>syncChar(o,'op',dt));SEGF.forEach(o=>syncChar(o,'seg',dt));
-  secV.cams.forEach((c,i)=>{c.visible=i<(B.cam?(B.cam>1?6:3):0);c.userData.h.rotation.y=Math.sin(T*.6+i)*.7});secV.alarm.visible=!!B.alarm;secV.lamp.material.color.set(B.alarm&&Math.sin(T*3)>.6?'#ff3b30':'#7a1d18');chars.forEach((S,id)=>{if(!S.seen){scene.remove(S.g);chars.delete(id)}});
+  chars.forEach(S=>S.seen=false);syncChar(P,'me',dt);OPS.forEach(o=>syncChar(o,'op',dt));chars.forEach((S,id)=>{if(!S.seen){scene.remove(S.g);chars.delete(id)}});
   renderer.render(scene,camera);
   document.getElementById('coins').textContent=Math.floor(G.coins).toLocaleString('pt-BR');
   document.getElementById('stockT').textContent='Insumos: '+RAW.map((r,i)=>B.raw[i]?B.raw[i]+' '+r.n.toLowerCase():'').filter(Boolean).join(' · ')||'Insumos: nenhum';

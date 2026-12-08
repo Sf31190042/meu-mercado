@@ -110,7 +110,7 @@ function pay(obj,key,cost,dt){if(payLock){if(lastPayF>=frameN-1){lastPayF=frameN
  if(padHold.k!==key||padHold.f<frameN-1)padHold={k:key,t:0,f:frameN};padHold.f=frameN;padHold.t+=dt;if(padHold.t<.8)return false;
  const amt=Math.min(G.coins,need,Math.max(cost*dt*.9,30*dt));if(amt<=0)return false;G.coins-=amt;obj[key]+=amt;if(obj[key]>=cost-.01){payLock=true;return true}return false}
 function hold(key,dt,need){if(padHold.k!==key||padHold.f<frameN-1)padHold={k:key,t:0,f:frameN};padHold.f=frameN;padHold.t+=dt;if(padHold.t>=need){padHold.t=0;return true}return false}
-const contCost=()=>Math.round(RAW.reduce((s,r)=>s+r.p,0)*CONT*.12);
+const contCost=()=>Math.round(RAW.reduce((s,r)=>s+r.p,0)*CONT*.45);
 const mktRoom=k=>{if(!G.dep)G.dep=[];const r=RAW[k],mx=Math.round(r.md*[1,1.5,2][G.big||0]);return Math.max(0,mx-(G.dep[r.mk]||0))};
 function order(){if(INT.st!=='away')return float(2.5,14,'O container já está a caminho','#c0392b');const c=contCost();
  if(B.dock.reduce((a,b)=>a+b,0)>CONT*NI)return float(2.5,14,'A doca ainda está cheia: guarde as caixas','#c0392b');
