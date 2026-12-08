@@ -199,8 +199,8 @@ function start3D(){
  scene.add(mesh(box(.08,.12,36),fenceM,-10,.7,16));scene.add(mesh(box(.08,.12,36),fenceM,FX0+12.4,.7,16));
  // galpão
  {const b=new THREE.Group();b.add(mesh(box(BARN.w,3.2,BARN.h),'#c2402f',0,1.6,0));
-  const roof=new THREE.Mesh(new THREE.CylinderGeometry(BARN.h*.62,BARN.h*.62,BARN.w+.4,3,1),M('#6b4a3a'));roof.rotation.z=Math.PI/2;roof.rotation.y=0;roof.position.y=3.55;roof.scale.set(1,1,.62);roof.castShadow=true;
-  const rf=new THREE.Group();rf.add(roof);rf.rotation.y=Math.PI/2;rf.position.y=0;b.add(rf);
+  for(const sd of [-1,1]){const r=mesh(box(BARN.w/2*1.22,.22,BARN.h+.5),'#6b4a3a',sd*BARN.w/4,3.75,0);r.rotation.z=-sd*.6;b.add(r)}
+  b.add(mesh(box(BARN.w*.98,1.2,.1),'#c2402f',0,3.6,BARN.h/2-.03));b.add(mesh(box(BARN.w*.98,1.2,.1),'#c2402f',0,3.6,-BARN.h/2+.03));
   b.add(mesh(box(.1,2.2,2.6),'#f4efe6',BARN.w/2+.02,1.1,0));b.add(mesh(box(.12,.12,2.6),'#f4efe6',BARN.w/2+.05,1.1,0));
   b.position.set(BARN.x+BARN.w/2,0,BARN.z+BARN.h/2);scene.add(b)}
  const depT=ctex(256,160),depM=plane(DEP.w,DEP.h,depT,.03);depM.position.set(DEP.x+DEP.w/2,.03,DEP.z+DEP.h/2);scene.add(depM);
@@ -221,7 +221,7 @@ function start3D(){
   scene.add(g);return{g,s,crop,items,rdy,k}}
  const readyT=ctex(128,64);{const x=readyT.x;x.fillStyle='#ffd23f';rrect(x,4,4,120,56,28);x.fill();x.font=FONT(30);x.fillStyle='#6b3f00';x.textAlign='center';x.textBaseline='middle';x.fillText('Colher!',64,34);readyT.t.needsUpdate=true}
  // placas
- function padMesh(w,h){const T=ctex(256,Math.round(256*h/w)),m=plane(w,h,T);scene.add(m);return{T,m}}
+ function padMesh(w,h){const cw=Math.round(256*Math.max(1,w/2.8)),T=ctex(cw,Math.round(cw*h/w)),m=plane(w,h,T);scene.add(m);return{T,m}}
  function drawPad(pd,title,price,f,state){const key=title+'|'+price+'|'+(f*50|0)+'|'+state;if(pd.T.key===key)return;pd.T.key=key;const x=pd.T.x,w=pd.T.c.width,h=pd.T.c.height;x.clearRect(0,0,w,h);
   if(state==='done'){x.fillStyle='rgba(47,154,114,.28)';rrect(x,6,6,w-12,h-12,26);x.fill();x.font=FONT(28);x.fillStyle='#1d5a3f';x.textAlign='center';x.textBaseline='middle';x.fillText(title,w/2,h*.38);x.font=FONT(30);x.fillText('Completo',w/2,h*.68);pd.T.t.needsUpdate=true;return}
   x.fillStyle='rgba(0,0,0,.2)';rrect(x,6,12,w-12,h-14,26);x.fill();x.fillStyle='#fffdf6';rrect(x,6,6,w-12,h-14,26);x.fill();
