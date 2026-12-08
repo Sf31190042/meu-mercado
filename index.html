@@ -331,8 +331,8 @@ function mapRender(){const own=!!(G.farm&&G.farm.own),row=(ic,t,d,btn)=>'<div st
  let h='<button data-p="close" style="float:right;border:0;background:#eee;border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer">✕</button><h2 style="margin:0 0 6px">🗺 Mapa</h2>';
  h+=row('🛒','Mercado','Você está aqui.','');
  const fab=!!(G.fab&&G.fab.own);
- h+=row('🏭','Fábrica',fab?'Transforma trigo e cana em pães, doces e refrigerante para o mercado.':'Libera depois da seção de Máquinas: compre na placa de ampliar da loja ($'+FAB_COST.toLocaleString('pt-BR')+').',fab?B('Ir','gofab'):'');
- h+=row('🌾','Fazenda',own?'Plante, regue e colha. Frutas vão para o mercado; trigo e cana, para a fábrica.':'Compre pela fábrica, na placa ao lado da última máquina.',own?B('Ir','go'):'');
+ h+=row('🏭','Fábrica',fab?'Produz pães, leite, carnes, cereais, doces, refrigerante e congelados para o mercado.':'Libera depois da seção de Máquinas: compre na placa de ampliar da loja ($'+FAB_COST.toLocaleString('pt-BR')+').',fab?B('Ir','gofab'):'');
+ h+=row('🌾','Fazenda',own?'Frutas, trigo, milho, vacas e gado. Frutas vão para o mercado; o resto vira insumo da fábrica.':'Compre pela fábrica, na placa ao lado da última máquina.',own?B('Ir','go'):'');
  h+=row('🚚','Centro de distribuição','Em breve: galpões e frota de caminhões.','');
  document.getElementById('mapaP').innerHTML=h}
 document.getElementById('mapa').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-p]'),ov=document.getElementById('mapa');if(!b){if(e.target.id==='mapa')ov.style.display='none';return}
