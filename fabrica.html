@@ -46,7 +46,7 @@ body{background:#4a5560;color:#173a2c;font:16px/1.4 Fredoka,system-ui,sans-serif
   <p id="hint"><span id="hintT">Arraste o dedo na tela para andar.</span></p>
   <div class="joy" id="joy"></div><div class="knob" id="knob"></div>
   <div id="fls"></div>
-  <div id="lock"><div><h2 style="margin:0 0 6px">🏭 Fábrica</h2><p>Você ainda não comprou a fábrica. Ela libera no mercado depois da seção de Máquinas, no lugar da placa de ampliar.</p><a href="index.html">Voltar ao mercado</a></div></div>
+  <div id="lock"><div><h2 style="margin:0 0 6px">🏭 Fábrica</h2><p>Você ainda não comprou a fábrica. Ela libera no mercado depois da seção de Máquinas, no lugar da placa de ampliar.</p><a href="index.html" onclick="if(window.parent!==window){event.preventDefault();window.parent.postMessage({mm:'close'},'*')}">Voltar ao mercado</a></div></div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
 <script type="module">
@@ -79,7 +79,7 @@ function cloudPush(){if(!cloud||cloudBusy)return;const js=JSON.stringify(G);if(j
   cloud={set:x=>FS.setDoc(ref,x)};cloudPush()});
  setInterval(cloudPush,12000)}catch(e){}})();
 addEventListener('visibilitychange',()=>{save();cloudPush()});addEventListener('pagehide',()=>{save();cloudPush()});
-const go=u=>{save();cloudPush();setTimeout(()=>location.href=u,250)};
+const go=u=>{save();cloudPush();setTimeout(()=>{if(u==='index.html'&&window.parent!==window)window.parent.postMessage({mm:'close'},'*');else location.href=u},250)};
 document.getElementById('back').addEventListener('click',e=>{e.stopPropagation();go('index.html')});
 document.getElementById('farmB').addEventListener('click',e=>{e.stopPropagation();go('fazenda.html')});
 if(!B.own)document.getElementById('lock').style.display='grid';

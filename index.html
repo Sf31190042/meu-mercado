@@ -188,8 +188,12 @@ function normalize(s){if(s&&(s.sh||s.s)){const g=Object.assign(fresh(),s);if(typ
  if(g.truck.st==='coming'){g.truck.st='parked';g.truck.x=TRUCKX}if(g.truck.st==='leaving')g.truck.st='away';return g}return null}
 function load(){try{const g=normalize(JSON.parse(localStorage.getItem('meuMercado3d')));if(g)return g}catch(e){}return fresh()}
 let cloud=null,cloudBusy=false,cloudLast='';
-function save(){G.savedAt=Date.now();const js=JSON.stringify(G);try{localStorage.setItem('meuMercado3d',js)}catch(e){}}
-function cloudPush(){if(!cloud||cloudBusy)return;const js=JSON.stringify(G);if(js===cloudLast)return;cloudBusy=true;
+let SUBOPEN=false;
+function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createElement('iframe');f.src=url;f.id='subf';f.setAttribute('allow','fullscreen');
+ f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
+addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
+function save(){if(SUBOPEN)return;G.savedAt=Date.now();const js=JSON.stringify(G);try{localStorage.setItem('meuMercado3d',js)}catch(e){}}
+function cloudPush(){if(!cloud||cloudBusy||SUBOPEN)return;const js=JSON.stringify(G);if(js===cloudLast)return;cloudBusy=true;
  cloud.set({v:js,at:G.savedAt||Date.now()}).then(()=>{cloudLast=js}).catch(()=>{}).finally(()=>{cloudBusy=false})}
 
 
@@ -334,7 +338,7 @@ function mapRender(){const own=!!(G.farm&&G.farm.own),row=(ic,t,d,btn)=>'<div st
 document.getElementById('mapa').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-p]'),ov=document.getElementById('mapa');if(!b){if(e.target.id==='mapa')ov.style.display='none';return}
  const v=b.dataset.p;if(v==='close'){ov.style.display='none';return}
  if(v==='buy'&&G.coins>=FARM_COST&&G.exp>=1){G.coins-=FARM_COST;if(!G.farm)G.farm={};G.farm.own=1;save();cloudPush();toast('Fazenda comprada!','Toque em Ir para começar a plantar.');mapRender();return}
- if(v==='go'||v==='gofab'){save();cloudPush();b.textContent='Indo...';setTimeout(()=>location.href=v==='go'?'fazenda.html':'fabrica.html',300)}});
+ if(v==='go'||v==='gofab'){save();cloudPush();b.textContent='Indo...';document.getElementById('mapa').style.display='none';openSub(v==='go'?'fazenda.html':'fabrica.html')}});
 ['pointerdown','touchstart','mousedown'].forEach(ev=>document.getElementById('mapa').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 document.getElementById('mapbtn').addEventListener('click',e=>{e.stopPropagation();mapRender();document.getElementById('mapa').style.display='flex'});
 async function fbLogin(kind){if(!fbApi)return;const {auth,AU}=fbApi;
@@ -471,7 +475,7 @@ function update(dt){
   if(G.dep[p]<maxd(p)*.3)G.dep[p]=Math.round(maxd(p)*.3);float(SHD(nextS).x+70,SHD(nextS).y,'Nova prateleira de '+PR[p].n+'!');save()}
  if(G.exp<MAXEXP){if(inR(P,expPad())&&pay(G,'expPaid',expCost(G.exp),dt)){G.exp++;G.expPaid=0;float(worldW()-260,450,'Loja ampliada!');save()}}
  else if(inR(P,expPad())){if(!(G.fab&&G.fab.own)){if(pay(G,'fabPaid',FAB_COST,dt)){G.fabPaid=0;if(!G.fab)G.fab={};G.fab.own=1;float(worldW()-260,450,'Fábrica comprada!');toast('Fábrica comprada!','Fique na placa para entrar na fábrica.');save();cloudPush()}}
-  else{goT+=dt;if(goT>1){goT=-99;save();cloudPush();setTimeout(()=>location.href='fabrica.html',200)}}}else goT=0;
+  else{goT+=dt;if(goT>1){goT=-99;openSub('fabrica.html')}}}else goT=0;
 
 
  // ===== gerente fazendo a ronda pela loja =====
@@ -1160,7 +1164,7 @@ function build3D(){
 
 /* ================= LAÇO ================= */
 let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);if(R3)R3.render(dt);requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!SUBOPEN){update(dt);if(R3)R3.render(dt)}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 let themeI=0;try{themeI=+localStorage.getItem('mm3dTheme')||0}catch(e){}
