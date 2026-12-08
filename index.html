@@ -49,6 +49,19 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
 .fl{position:absolute;transform:translate(-50%,-50%);font-weight:700;font-size:18px;white-space:nowrap;pointer-events:none;-webkit-text-stroke:4px #fff;paint-order:stroke fill}
 .joy{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.75);display:none;pointer-events:none}
 .knob{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.92);display:none;pointer-events:none;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+
+#vbtn{pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#f2c230;color:#3b2a00;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer}
+#vila{position:absolute;inset:0;z-index:50;background:rgba(15,25,20,.55);display:none;align-items:center;justify-content:center;pointer-events:auto}
+#vila .vp{background:#fffdf6;border-radius:22px;width:min(440px,94vw);max-height:86vh;overflow:auto;padding:16px 16px 18px;box-shadow:0 8px 0 rgba(0,0,0,.25);font-family:Fredoka,sans-serif;color:#173a2c}
+#vila h2{margin:0 0 4px;font-size:22px}#vila h3{margin:14px 0 6px;font-size:16px}
+#vila .x{float:right;border:0;background:#eee;border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer}
+#vila .row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#fff;margin:6px 0;box-shadow:0 2px 0 rgba(0,0,0,.08)}
+#vila .nm{flex:1;min-width:0}#vila .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#vila .nm small{color:#5a6b62}
+#vila button.a{border:0;border-radius:999px;padding:8px 12px;font:700 13px Fredoka,sans-serif;cursor:pointer;background:#e8453c;color:#fff}
+#vila button.g{background:#2f9e5b}#vila button.y{background:#f2c230;color:#3b2a00}#vila button:disabled{background:#bbb;color:#fff;cursor:default}
+#vila input{flex:1;border:2px solid #d8d2c0;border-radius:12px;padding:8px 10px;font:600 15px Fredoka,sans-serif;text-transform:uppercase;min-width:0}
+#vila .code{font-size:24px;letter-spacing:3px;font-weight:700;color:#e8453c}#vila .msg{margin:8px 0;padding:10px;border-radius:12px;background:#fff3cd;display:none}
+#vila .dot{width:10px;height:10px;border-radius:50%;background:#bbb;flex:none}#vila .dot.on{background:#2f9e5b}
 #toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:#fff;border-radius:20px;padding:16px 22px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.2);display:none;pointer-events:none;max-width:86vw}
 #toast b{display:block;font-size:22px;color:#7b4fd6}#toast span{font-size:16px;color:#173a2c}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:600;text-align:center;padding:24px}
@@ -60,6 +73,7 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
     <span class="pill"><span class="ic ppl"></span><span id="served">0</span><small>clientes</small></span>
     <span class="sp"></span>
     <button id="gbtn" type="button" hidden>Entrar com Google</button>
+    <button id="vbtn" type="button" hidden>🏘 Vila</button>
     <button id="theme" type="button">Cores</button>
     <button id="reset" type="button">Recomeçar</button>
   </div>
@@ -69,6 +83,7 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
   <div class="joy" id="joy"></div><div class="knob" id="knob"></div>
   <div id="fls"></div>
   <div id="toast"><b></b><span></span></div>
+  <div id="vila"><div class="vp" id="vilaP"></div></div>
 </div>
 <script>setTimeout(()=>{if(!window.__mm3d){const l=document.getElementById('load');if(l)l.textContent='Não foi possível carregar o 3D. Verifique a internet e abra de novo.'}},20000)</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
@@ -179,15 +194,91 @@ async function fbInit(){if(!FB_CFG)return;updLogin();
   const app=A.initializeApp(FB_CFG),auth=AU.getAuth(app),db=FS.getFirestore(app);fbApi={auth,AU};
   try{await AU.getRedirectResult(auth)}catch(e){}
   AU.onAuthStateChanged(auth,async u=>{fbUser=u;fbOutArm=0;updLogin();
-   if(!u){cloud=null;return}
+   if(!u){cloud=null;vila.on=false;updVila();return}
    const ref=FS.doc(db,'saves',u.uid);
    try{const snap=await FS.getDoc(ref);const d=snap.exists()?snap.data():null;
     if(d&&d.v){const g=normalize(JSON.parse(d.v));if(g&&((d.at||0)>(G.savedAt||0)||(g.served||0)>(G.served||0))){G=g;init();try{localStorage.setItem('meuMercado3d',d.v)}catch(e){}float(P.x,P.y,'Progresso recuperado!','#1d6b3a')}}
     cloudLast=d&&d.v?d.v:''}catch(e){cloudLast=''}
-   cloud={set:d=>FS.setDoc(ref,d)};float(P.x,P.y,'Progresso salvo na sua conta Google','#1d6b3a');cloudPush()});
+   cloud={set:d=>FS.setDoc(ref,d)};vilaStart(u,FS,db);float(P.x,P.y,'Progresso salvo na sua conta Google','#1d6b3a');cloudPush()});
   setInterval(cloudPush,12000);
   setTimeout(()=>{if(!fbUser)toast('Não perca seu progresso!','Toque em "Entrar com Google" no topo da tela.')},4000);
  }catch(e){const b=document.getElementById('gbtn');if(b)b.hidden=true}}
+
+// ===== VILA: amigos, saques, vingança, ranking e presentes =====
+const vila={on:false,uid:null,code:'',friends:[],FS:null,db:null,started:false,busy:false};
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tsMs=t=>t&&t.toMillis?t.toMillis():(+t||0);
+const vOnline=p=>Date.now()-tsMs(p.lastSeen)<90000;
+const money=v=>'$'+Math.floor(v).toLocaleString('pt-BR');
+function updVila(){const b=document.getElementById('vbtn');if(b)b.hidden=!FB_CFG}
+async function vilaStart(u,FS,db){vila.FS=FS;vila.db=db;vila.uid=u.uid;vila.name=(u.displayName||'Jogador').split(' ')[0];vila.on=true;updVila();
+ try{const snap=await FS.getDoc(FS.doc(db,'players',u.uid));let code=snap.exists()?snap.data().code:'';
+  for(let i=0;i<6&&!code;i++){const c=Math.random().toString(36).slice(2,8).toUpperCase();if(c.length<6)continue;try{await FS.setDoc(FS.doc(db,'codes',c),{uid:u.uid});code=c}catch(e){}}
+  vila.code=code;await vilaBeat();vilaEvents();
+  if(!vila.started){vila.started=true;setInterval(()=>{if(vila.on&&!document.hidden)vilaBeat()},30000);setInterval(()=>{if(vila.on)vilaEvents()},40000)}}catch(e){}}
+async function vilaBeat(){const {FS,db}=vila;if(!vila.on)return;try{await FS.setDoc(FS.doc(db,'players',vila.uid),{name:vila.name,code:vila.code,lastSeen:FS.serverTimestamp(),coins:Math.floor(G.coins),served:G.served||0,exp:G.exp||0,cams:G.cams||0},{merge:true})}catch(e){}}
+async function vilaEvents(){const {FS,db}=vila;if(!vila.on)return;
+ try{const qs=await FS.getDocs(FS.query(FS.collection(db,'events'),FS.where('to','==',vila.uid),FS.where('done','==',false)));
+  if(!G.evDone)G.evDone=[];if(!G.revenge)G.revenge={};
+  for(const d of qs.docs){const e=d.data();if(!G.evDone.includes(d.id)){G.evDone.push(d.id);if(G.evDone.length>80)G.evDone.shift();
+    if(e.type==='raid'){const a=Math.min(Math.floor(e.amount||0),Math.floor(G.coins));G.coins-=a;G.revenge[e.from]={name:e.fromName||'Jogador',until:Date.now()+864e5};toast(esc(e.fromName||'Um jogador')+' saqueou sua loja!','Levou '+money(a)+'. Abra a Vila e use a Vingança!')}
+    else if(e.type==='indemn'){G.coins+=Math.floor(e.amount||0);toast((e.fromName||'Um jogador')+' tentou te roubar e foi preso!','Você recebeu '+money(e.amount)+' de indenização.')}
+    else if(e.type==='gift'){const pp=e.prod|0;if(PR[pp]){G.dep[pp]=Math.min(maxd(pp),(G.dep[pp]||0)+(e.units|0));toast('Presente de '+(e.fromName||'um amigo')+'!','+'+(e.units|0)+' '+PR[pp].n+' no seu estoque.')}}
+    save()}
+   try{await FS.updateDoc(d.ref,{done:true})}catch(_){}}}catch(e){}}
+async function vilaLoad(){const {FS,db}=vila;const fs=await FS.getDocs(FS.collection(db,'players',vila.uid,'friends'));
+ const out=[];for(const d of fs.docs){try{const [ps,ls]=await Promise.all([FS.getDoc(FS.doc(db,'players',d.id)),FS.getDoc(FS.doc(db,'locks',d.id))]);if(ps.exists())out.push({uid:d.id,...ps.data(),lockUntil:ls.exists()?tsMs(ls.data().until):0})}catch(e){}}
+ vila.friends=out}
+function vMsg(t){const m=document.getElementById('vmsg');if(m){m.innerHTML=t;m.style.display=t?'block':'none'}}
+async function vilaOpen(){const ov=document.getElementById('vila');ov.style.display='flex';
+ if(!vila.on){document.getElementById('vilaP').innerHTML='<button class="x" data-v="close">✕</button><h2>🏘 Vila</h2><p>Entre com sua conta Google (botão no topo) para entrar na vila, adicionar amigos e saquear lojas.</p>';return}
+ document.getElementById('vilaP').innerHTML='<button class="x" data-v="close">✕</button><h2>🏘 Vila</h2><p>Carregando...</p>';
+ await vilaBeat();try{await vilaLoad()}catch(e){}vilaRender()}
+function vilaRender(){const now=Date.now(),cams=G.cams||0,rv=G.revenge||{};
+ let h='<button class="x" data-v="close">✕</button><h2>🏘 Vila</h2><div class="msg" id="vmsg"></div>';
+ h+='<h3>Seu código de amigo</h3><div class="row"><div class="nm"><span class="code">'+esc(vila.code||'...')+'</span><small style="display:block">Mande para seus amigos te adicionarem.</small></div></div>';
+ h+='<div class="row"><input id="vcode" maxlength="6" placeholder="Código do amigo"><button class="a g" data-v="add">Adicionar</button></div>';
+ h+='<h3>Amigos</h3>';
+ if(!vila.friends.length)h+='<p style="margin:4px 2px;color:#5a6b62">Nenhum amigo ainda. Adicione pelo código.</p>';
+ for(const f of vila.friends){const on=vOnline(f),shield=(f.exp||0)<2,locked=f.lockUntil>now,isRv=rv[f.uid]&&rv[f.uid].until>now;
+  let st=on?'Online':'Dormindo';if(shield)st+=' · escudo de novato';else if(locked)st+=' · protegida por '+Math.ceil((f.lockUntil-now)/36e5)+'h';
+  h+='<div class="row"><span class="dot'+(on?' on':'')+'"></span><div class="nm"><b>'+esc(f.name||'Jogador')+'</b><small>'+st+' · caixa '+money(f.coins||0)+'</small></div>'
+   +(isRv?'<button class="a" data-v="raid" data-r="1" data-u="'+esc(f.uid)+'">Vingança</button>':'<button class="a" data-v="raid" data-u="'+esc(f.uid)+'">Saquear $50</button>')
+   +'<button class="a y" data-v="gift" data-u="'+esc(f.uid)+'" title="Mandar 20 produtos">🎁</button></div>'}
+ h+='<h3>Proteção da sua loja</h3><div class="row"><div class="nm"><b>Câmeras e alarme: nível '+cams+'/2</b><small>'+(cams?'Chance de prender quem te saquear dormindo: '+(cams>1?55:30)+'%':'Sem câmeras: ladrões só são presos se você estiver online.')+'</small></div>'
+  +(cams<2?'<button class="a g" data-v="cam">'+money(cams?2000:900)+'</button>':'')+'</div>';
+ const rk=[{name:vila.name+' (você)',served:G.served||0,me:1}].concat(vila.friends).sort((a,b)=>(b.served||0)-(a.served||0));
+ h+='<h3>🏆 Ranking da vila</h3>'+rk.map((r,i)=>'<div class="row"><b style="width:24px">'+(i+1)+'º</b><div class="nm"><b>'+esc(r.name||'Jogador')+'</b><small>'+(r.served||0)+' clientes atendidos</small></div></div>').join('');
+ h+='<p style="font-size:12px;color:#5a6b62;margin-top:10px">Regras: só dá para saquear quem está dormindo (offline). O saque leva até 10% do caixa (15% na vingança) e a loja fica protegida por 4h. Quem tenta roubar alguém online é preso e paga fiança, advogado e indenização.</p>';
+ document.getElementById('vilaP').innerHTML=h}
+async function vilaAdd(){const {FS,db}=vila,c=(document.getElementById('vcode').value||'').trim().toUpperCase();if(c.length!==6)return vMsg('Digite o código de 6 letras do seu amigo.');
+ if(c===vila.code)return vMsg('Esse é o seu próprio código.');
+ try{const d=await FS.getDoc(FS.doc(db,'codes',c));if(!d.exists())return vMsg('Código não encontrado.');const fid=d.data().uid;
+  const b=FS.writeBatch(db);b.set(FS.doc(db,'players',vila.uid,'friends',fid),{at:FS.serverTimestamp()});b.set(FS.doc(db,'players',fid,'friends',vila.uid),{at:FS.serverTimestamp()});await b.commit();
+  await vilaLoad();vilaRender();vMsg('Amigo adicionado! 🎉')}catch(e){vMsg('Não deu para adicionar agora. Tente de novo.')}}
+async function vilaRaid(fid,isRv){const {FS,db}=vila;const f=vila.friends.find(x=>x.uid===fid);if(!f)return;
+ try{const [ps,ls]=await Promise.all([FS.getDoc(FS.doc(db,'players',fid)),FS.getDoc(FS.doc(db,'locks',fid))]);const p=ps.data()||{},lock=ls.exists()?tsMs(ls.data().until):0;
+  if((p.exp||0)<2)return vMsg('🛡 '+esc(p.name)+' ainda tem escudo de novato (menos de 2 ampliações).');
+  if(lock>Date.now())return vMsg('Essa loja foi saqueada há pouco. Tente em '+Math.ceil((lock-Date.now())/36e5)+'h.');
+  if(!isRv){if(G.coins<50)return vMsg('Você precisa de $50 para contratar o saque.');G.coins-=50}
+  const camCatch=[0,.3,.55][p.cams||0]||0,online=vOnline(p);
+  if(online||Math.random()<camCatch){const pen=Math.min(Math.floor(G.coins),Math.max(300,Math.round(G.coins*.25)));const fi=Math.round(pen*.4),ad=Math.round(pen*.2),ind=pen-fi-ad;G.coins-=pen;
+   try{await FS.addDoc(FS.collection(db,'events'),{type:'indemn',from:vila.uid,fromName:vila.name,to:fid,amount:ind,done:false,at:FS.serverTimestamp()})}catch(e){}
+   save();vilaRender();return vMsg('🚨 <b>Você foi PRESO!</b> '+(online?esc(p.name)+' estava online.':'As câmeras de '+esc(p.name)+' te pegaram.')+'<br>Fiança '+money(fi)+' · Advogado '+money(ad)+' · Indenização '+money(ind))}
+  const amt=Math.min(20000,Math.floor((p.coins||0)*(isRv?.15:.10)));if(amt<1){save();vilaRender();return vMsg('O caixa dessa loja está vazio.')}
+  const b=FS.writeBatch(db);b.set(FS.doc(db,'locks',fid),{until:FS.Timestamp.fromMillis(Date.now()+4*36e5),by:vila.uid});
+  b.set(FS.doc(FS.collection(db,'events')),{type:'raid',from:vila.uid,fromName:vila.name,to:fid,amount:amt,rv:!!isRv,done:false,at:FS.serverTimestamp()});await b.commit();
+  G.coins+=amt;if(isRv&&G.revenge)delete G.revenge[fid];save();await vilaLoad();vilaRender();vMsg('💰 Você saqueou <b>'+money(amt)+'</b> da loja de '+esc(p.name)+'!');float(P.x,P.y,'Saque +'+money(amt),'#1d6b3a')}
+ catch(e){vMsg('Não deu para saquear agora (a loja pode estar protegida). Tente mais tarde.')}}
+async function vilaGift(fid){const {FS,db}=vila;if(!G.giftAt)G.giftAt={};if((G.giftAt[fid]||0)>Date.now()-864e5)return vMsg('Você já mandou presente para esse amigo hoje.');
+ const pp=ownedP().reduce((b,k)=>(G.dep[k]||0)>(G.dep[b]||0)?k:b,ownedP()[0]);if(pp==null||(G.dep[pp]||0)<20)return vMsg('Você precisa de 20 produtos no estoque para presentear.');
+ try{await FS.addDoc(FS.collection(db,'events'),{type:'gift',from:vila.uid,fromName:vila.name,to:fid,prod:pp,units:20,done:false,at:FS.serverTimestamp()});G.dep[pp]-=20;G.giftAt[fid]=Date.now();save();vMsg('🎁 Presente enviado: 20 '+PR[pp].n+'!')}catch(e){vMsg('Não deu para enviar agora.')}}
+document.getElementById('vila').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-v]');if(!b){if(e.target.id==='vila')document.getElementById('vila').style.display='none';return}
+ const v=b.dataset.v;if(v==='close'){document.getElementById('vila').style.display='none';return}if(vila.busy)return;vila.busy=true;const done=()=>{vila.busy=false};
+ if(v==='add')vilaAdd().finally(done);else if(v==='raid')vilaRaid(b.dataset.u,!!b.dataset.r).finally(done);else if(v==='gift')vilaGift(b.dataset.u).finally(done);
+ else if(v==='cam'){const c=G.cams||0,cost=c?2000:900;if(G.coins<cost){vMsg('Dinheiro insuficiente.');done();return}G.coins-=cost;G.cams=c+1;save();vilaBeat();vilaRender();vMsg('📹 Câmeras nível '+G.cams+' instaladas!');done()}else done()});
+['pointerdown','touchstart','mousedown'].forEach(ev=>document.getElementById('vila').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+document.getElementById('vbtn').addEventListener('click',e=>{e.stopPropagation();vilaOpen()});updVila();
 async function fbLogin(){if(!fbApi)return;const {auth,AU}=fbApi;
  if(fbUser){if(!fbOutArm){fbOutArm=1;updLogin();setTimeout(()=>{fbOutArm=0;updLogin()},3000);return}
   save();cloudPush();fbOutArm=0;await AU.signOut(auth);return}
