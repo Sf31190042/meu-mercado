@@ -405,13 +405,15 @@ function step(o,spd,dt){
  o.x+=dx/d*s;o.y+=dy/d*s;return false;
 }
 let padHold={obj:null,key:'',t:0,f:-1},frameN=0;
+let payLock=false,lastPayF=-9;
 function pay(obj,key,cost,dt){
- const need=cost-obj[key];if(need<=0.01)return true;
+ if(payLock){if(lastPayF>=frameN-1){lastPayF=frameN;return false}payLock=false}lastPayF=frameN;
+ const need=cost-obj[key];if(need<=0.01){payLock=true;return true}
  // precisa ficar parado em cima um instante antes de começar a pagar
  if(padHold.obj!==obj||padHold.key!==key||padHold.f<frameN-1)padHold={obj,key,t:0,f:frameN};
  padHold.f=frameN;padHold.t+=dt;if(padHold.t<0.8)return false;
  const amt=Math.min(G.coins,need,Math.max(cost*dt*.9,30*dt));
- if(amt<=0)return false;G.coins-=amt;obj[key]+=amt;return obj[key]>=cost-0.01;
+ if(amt<=0)return false;G.coins-=amt;obj[key]+=amt;if(obj[key]>=cost-0.01){payLock=true;return true}return false;
 }
 function makeOrder(){
  const boxes=planOrder();

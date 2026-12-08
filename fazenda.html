@@ -101,9 +101,10 @@ let P={x:-2,z:8,mv:false,carry:{k:-1,n:0},id:'me',t:0,pt:null},WK=[],fl=[],T=0,s
 function resetWorkers(){WK=[]}
 const speed=()=>7*[1,1.3,1.6][G.tenis||0]*(((G.rocketUntil||0)>Date.now())?1.6:1);
 function float(x,z,s,c){fl.push({x,z,s,c:c||'#1d6b3a',t:1.4,h:1.8})}
-function pay(obj,key,cost,dt){const need=cost-(obj[key]||0);if(need<=.01)return true;
+let payLock=false,lastPayF=-9;
+function pay(obj,key,cost,dt){if(payLock){if(lastPayF>=frameN-1){lastPayF=frameN;return false}payLock=false}lastPayF=frameN;const need=cost-(obj[key]||0);if(need<=.01){payLock=true;return true}
  if(padHold.k!==key||padHold.f<frameN-1)padHold={k:key,t:0,f:frameN};padHold.f=frameN;padHold.t+=dt;if(padHold.t<.8)return false;
- const amt=Math.min(G.coins,need,Math.max(cost*dt*.9,30*dt));if(amt<=0)return false;G.coins-=amt;obj[key]=(obj[key]||0)+amt;return obj[key]>=cost-.01}
+ const amt=Math.min(G.coins,need,Math.max(cost*dt*.9,30*dt));if(amt<=0)return false;G.coins-=amt;obj[key]=(obj[key]||0)+amt;if(obj[key]>=cost-.01){payLock=true;return true}return false}
 function hold(key,dt,need){if(padHold.k!==key||padHold.f<frameN-1)padHold={k:key,t:0,f:frameN};padHold.f=frameN;padHold.t+=dt;if(padHold.t>=need){padHold.t=0;return true}return false}
 function plotAt(o){for(let i=0;i<F.rows*4;i++){const p=plotPos(i);if(o.x>p.x&&o.x<p.x+PS&&o.z>p.z&&o.z<p.z+PS)return i}return-1}
 // ações num canteiro: 0 vazio -> planta; 1 seco -> rega; 2 crescendo; 3 pronto -> colhe
