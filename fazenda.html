@@ -39,13 +39,14 @@ body{background:#3f7d2f;color:#173a2c;font:16px/1.4 Fredoka,system-ui,sans-serif
     <span class="pill"><span class="ic"></span><span id="coins">0</span></span>
     <span class="pill" id="stockP"><small id="stockT">Galpão vazio</small></span>
     <span class="sp"></span>
+    <button class="hb" id="fabB" type="button">🏭 Fábrica</button>
     <button class="hb" id="back" type="button">🛒 Voltar ao mercado</button>
   </div>
   <button id="drop" type="button">Soltar ✋</button>
   <p id="hint"><span id="hintT">Arraste o dedo na tela para andar.</span></p>
   <div class="joy" id="joy"></div><div class="knob" id="knob"></div>
   <div id="fls"></div>
-  <div id="lock"><div><h2 style="margin:0 0 6px">🌾 Fazenda</h2><p>Você ainda não comprou a fazenda. Compre pelo botão <b>🗺 Mapa</b> no mercado.</p><a href="index.html">Voltar ao mercado</a></div></div>
+  <div id="lock"><div><h2 style="margin:0 0 6px">🌾 Fazenda</h2><p>Você ainda não comprou a fazenda. Ela é comprada dentro da fábrica, na placa ao lado da última máquina.</p><a href="index.html">Voltar ao mercado</a></div></div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.149.0/examples/jsm/"}}</script>
 <script type="module">
@@ -76,6 +77,7 @@ function cloudPush(){if(!cloud||cloudBusy)return;const js=JSON.stringify(G);if(j
  setInterval(cloudPush,12000)}catch(e){}})();
 addEventListener('visibilitychange',()=>{save();cloudPush()});addEventListener('pagehide',()=>{save();cloudPush()});
 document.getElementById('back').addEventListener('click',e=>{e.stopPropagation();save();cloudPush();setTimeout(()=>location.href='index.html',250)});
+document.getElementById('fabB').addEventListener('click',e=>{e.stopPropagation();save();cloudPush();setTimeout(()=>location.href='fabrica.html',250)});
 if(!F.own){document.getElementById('lock').style.display='grid'}
 
 /* ============ REGRAS DA FAZENDA (unidades do mundo 3D) ============ */

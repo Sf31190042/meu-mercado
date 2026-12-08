@@ -327,15 +327,15 @@ function mapRender(){const own=!!(G.farm&&G.farm.own),row=(ic,t,d,btn)=>'<div st
  const B=(t,v,dis,bg)=>'<button data-p="'+v+'"'+(dis?' disabled':'')+' style="border:0;border-radius:999px;padding:8px 14px;font:700 13px Fredoka,sans-serif;cursor:pointer;background:'+(dis?'#bbb':(bg||'#2f9e5b'))+';color:#fff">'+t+'</button>';
  let h='<button data-p="close" style="float:right;border:0;background:#eee;border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer">✕</button><h2 style="margin:0 0 6px">🗺 Mapa</h2>';
  h+=row('🛒','Mercado','Você está aqui.','');
- h+=row('🌾','Fazenda',own?'Plante, regue e colha. As frutas vão para o mercado; trigo e cana vão para a futura fábrica.':'Produza frutas para o mercado e insumos para a fábrica.',own?B('Ir','go'):B('Comprar $'+FARM_COST.toLocaleString('pt-BR'),'buy',G.coins<FARM_COST||G.exp<1,'#e8a400'));
- if(!own&&G.exp<1)h+='<small style="color:#5a6b62">A fazenda libera depois da 1ª ampliação da loja.</small>';
- h+=row('🏭','Fábrica','Em breve: transforma trigo, leite, cana e cacau em produtos.','');
+ const fab=!!(G.fab&&G.fab.own);
+ h+=row('🏭','Fábrica',fab?'Transforma trigo e cana em pães, doces e refrigerante para o mercado.':'Libera depois da seção de Máquinas: compre na placa de ampliar da loja ($'+FAB_COST.toLocaleString('pt-BR')+').',fab?B('Ir','gofab'):'');
+ h+=row('🌾','Fazenda',own?'Plante, regue e colha. Frutas vão para o mercado; trigo e cana, para a fábrica.':'Compre pela fábrica, na placa ao lado da última máquina.',own?B('Ir','go'):'');
  h+=row('🚚','Centro de distribuição','Em breve: galpões e frota de caminhões.','');
  document.getElementById('mapaP').innerHTML=h}
 document.getElementById('mapa').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-p]'),ov=document.getElementById('mapa');if(!b){if(e.target.id==='mapa')ov.style.display='none';return}
  const v=b.dataset.p;if(v==='close'){ov.style.display='none';return}
  if(v==='buy'&&G.coins>=FARM_COST&&G.exp>=1){G.coins-=FARM_COST;if(!G.farm)G.farm={};G.farm.own=1;save();cloudPush();toast('Fazenda comprada!','Toque em Ir para começar a plantar.');mapRender();return}
- if(v==='go'){save();cloudPush();b.textContent='Indo...';setTimeout(()=>location.href='fazenda.html',300)}});
+ if(v==='go'||v==='gofab'){save();cloudPush();b.textContent='Indo...';setTimeout(()=>location.href=v==='go'?'fazenda.html':'fabrica.html',300)}});
 ['pointerdown','touchstart','mousedown'].forEach(ev=>document.getElementById('mapa').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 document.getElementById('mapbtn').addEventListener('click',e=>{e.stopPropagation();mapRender();document.getElementById('mapa').style.display='flex'});
 async function fbLogin(kind){if(!fbApi)return;const {auth,AU}=fbApi;
@@ -379,6 +379,7 @@ const staffSp=k=>95*[1,1.3,1.6][role(k).lv-1];
 const ckF=()=>[1,.7,.5][G.rapido];
 const worldW=()=>400+AREA_W*G.exp;
 const expPad=()=>({x:worldW()-64,y:432,w:58,h:58});
+const MAXEXP=5,FAB_COST=6000;let goT=0;
 function planOrder(){const own=ownedP().sort((a,b)=>G.dep[a]/maxd(a)-G.dep[b]/maxd(b)),top=own.slice(0,Math.min(3,own.length)),boxes=[];if(!top.length)return boxes;for(let k=0;k<6+2*G.empil;k++)boxes.push(top[k%top.length]);return boxes}
 const orderCost=()=>10+planOrder().reduce((s,p)=>s+PR[p].p*3,0);
 const crateZone=i=>({x:CR[i].x-26,y:46,w:52,h:72});
@@ -469,7 +470,9 @@ function update(dt){
  const nextS=nextShelf();
  if(nextS>=0&&c.n===0&&inR(P,shelfZone(nextS))&&pay(shS(nextS),'paid',shelfCost(nextS),dt)){const s=shS(nextS),p=SHD(nextS).prod;s.own=1;s.stock=0;s.paid=0;
   if(G.dep[p]<maxd(p)*.3)G.dep[p]=Math.round(maxd(p)*.3);float(SHD(nextS).x+70,SHD(nextS).y,'Nova prateleira de '+PR[p].n+'!');save()}
- if(inR(P,expPad())&&pay(G,'expPaid',expCost(G.exp),dt)){G.exp++;G.expPaid=0;float(worldW()-260,450,'Loja ampliada!');save()}
+ if(G.exp<MAXEXP){if(inR(P,expPad())&&pay(G,'expPaid',expCost(G.exp),dt)){G.exp++;G.expPaid=0;float(worldW()-260,450,'Loja ampliada!');save()}}
+ else if(inR(P,expPad())){if(!(G.fab&&G.fab.own)){if(pay(G,'fabPaid',FAB_COST,dt)){G.fabPaid=0;if(!G.fab)G.fab={};G.fab.own=1;float(worldW()-260,450,'Fábrica comprada!');toast('Fábrica comprada!','Fique na placa para entrar na fábrica.');save();cloudPush()}}
+  else{goT+=dt;if(goT>1){goT=-99;save();cloudPush();setTimeout(()=>location.href='fabrica.html',200)}}}else goT=0;
 
 
  // ===== gerente fazendo a ronda pela loja =====
@@ -640,7 +643,8 @@ function hud(fronts,nextS){
  else if(truckUseful&&!role('estoq').n){h='O caminhão chegou! Leve as caixas para o estoque.';TG={x:tr.x+70,y:-24}}
  else if(lowDep!=null&&tr.st==='away'&&!G.ger){h='O estoque de '+PR[lowDep].n+' está acabando. Peça mercadoria no pátio.';TG={x:OP.x+42,y:OP.y+29}}
  else if(nextS>=0&&G.coins>=shelfCost(nextS)*.5){const sc=SECTIONS[SHD(nextS).area];h=(sc&&!ownS().some(j=>SHD(j).area===SHD(nextS).area)?'Nova seção '+sc.n.toLowerCase()+'! ':'')+'Abra uma prateleira de '+PR[SHD(nextS).prod].n+'.';TG={x:SHD(nextS).x+70,y:SHD(nextS).y+10}}
- else if(nextS<0&&G.coins>=expCost(G.exp)*.5){h='Amplie a loja para crescer mais.';const e=expPad();TG={x:e.x+29,y:e.y+29}}
+ else if(nextS<0&&G.exp<MAXEXP&&G.coins>=expCost(G.exp)*.5){h='Amplie a loja para crescer mais.';const e=expPad();TG={x:e.x+29,y:e.y+29}}
+ else if(nextS<0&&G.exp>=MAXEXP&&!(G.fab&&G.fab.own)&&G.coins>=FAB_COST*.5){h='A loja está completa! Compre a fábrica na placa ao lado.';const e=expPad();TG={x:e.x+29,y:e.y+29}}
  else{const j=OS.find(j=>shS(j).lvl<2&&G.coins>=lvlCost(j,shS(j).lvl));if(j!=null){h='Aumente o nível de uma prateleira: fique na placa ao lado dela.';const d=SHD(j);TG={x:d.up.x+24,y:d.up.y+15}}}
  if(G.served===0&&G.coins<1&&wait<0&&!c.n&&shS(0).stock>0){h='Os clientes estão chegando. Fique atrás do caixa para cobrar.';TG=STAFF[0]}
  if(h!==hintText){hintText=h;$t.textContent=h}
@@ -746,7 +750,7 @@ function build3D(){
  const wingCover=mesh(box(12,.06,34),'#b9c7c0',26,.03,19,{recv:true,noCast:true});wingWall.add(wingCover);
  const hatch=ctex(512,256);hatch.key=-1;
  function drawHatch(cost){const x=hatch.x;x.clearRect(0,0,512,256);x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=18;for(let i=-512;i<512;i+=60){x.beginPath();x.moveTo(i,0);x.lineTo(i+256,256);x.stroke()}
-  x.font=FONT(46);x.fillStyle='rgba(23,58,44,.6)';x.textAlign='center';x.fillText('Área para ampliar',256,120);x.font=FONT(38);x.fillText('$'+cost.toLocaleString('pt-BR'),256,170);hatch.t.needsUpdate=true}
+  x.font=FONT(46);x.fillStyle='rgba(23,58,44,.6)';x.textAlign='center';if(cost==null){x.fillText('Fábrica',256,120);x.font=FONT(34);x.fillText('ao lado do mercado',256,170)}else{x.fillText('Área para ampliar',256,120);x.font=FONT(38);x.fillText('$'+cost.toLocaleString('pt-BR'),256,170)}hatch.t.needsUpdate=true}
  {const m=plane(12,6,hatch,true,.08);m.position.set(26,.08,18);wingWall.add(m)}
  const sideR=mesh(box(.3,.9,30),'#1fb37c',32.15,.45,21,{recv:true});scene.add(sideR);
  // fachada da frente baixa (vidro)
@@ -1051,7 +1055,7 @@ function build3D(){
   const want=P.y<44?.28:1;wallOp+=(want-wallOp)*Math.min(1,dt*6);wallMat.opacity=wallOp;trimMat.opacity=wallOp;wallMat.depthWrite=wallOp>.9;
   // ampliação
   wingWall.position.x=(worldW()-400)/U;sideR.visible=false;wingPlants.forEach(p=>p.visible=G.exp>=1);for(let a=2;a<=G.exp+1;a++)ensureArea(a);
-  if(hatch.key!==G.exp){hatch.key=G.exp;drawHatch(expCost(G.exp))}
+  if(hatch.key!==G.exp){hatch.key=G.exp;drawHatch(G.exp<MAXEXP?expCost(G.exp):null)}
   // estoque
   const c=P.carry;
   const OPs=new Set(ownedP());
@@ -1082,7 +1086,8 @@ function build3D(){
   PADS.forEach((p,k)=>{const pd=padsM[k],lv=G[p.k];pd.m.visible=p.area<=G.exp&&!(p.hideDone&&lv>=p.max)&&(!p.showIf||p.showIf());if(!pd.m.visible)return;
    const nd=p.need&&p.need(lv),title=p.role?roleTitle(p.k,lv):p.titles?p.titles[Math.min(lv,p.titles.length-1)]:p.max>1&&lv<p.max?p.label+' '+(lv+1):p.label;
    if(lv>=p.max)drawPad(pd,p.label,'',0,'done');else if(nd)drawPad(pd,title,nd,0,'lock');else drawPad(pd,title,'$'+Math.ceil(p.cost(lv)-G.padPaid[p.k]),G.padPaid[p.k]/p.cost(lv),'')});
-  {const e=expPad(),cst=expCost(G.exp);expPadM.m.position.set((e.x+e.w/2)/U,.03,(e.y+e.h/2)/U);drawPad(expPadM,'Ampliar','$'+Math.ceil(cst-G.expPaid).toLocaleString('pt-BR'),G.expPaid/cst,'')}
+  {const e=expPad();expPadM.m.position.set((e.x+e.w/2)/U,.03,(e.y+e.h/2)/U);if(G.exp<MAXEXP){const cst=expCost(G.exp);drawPad(expPadM,'Ampliar','$'+Math.ceil(cst-G.expPaid).toLocaleString('pt-BR'),G.expPaid/cst,'')}
+   else if(!(G.fab&&G.fab.own))drawPad(expPadM,'Fábrica','$'+Math.ceil(FAB_COST-(G.fabPaid||0)).toLocaleString('pt-BR'),(G.fabPaid||0)/FAB_COST,'');else drawPad(expPadM,'Fábrica','Entrar',0,'')}
   const tr=G.truck;
   if(tr.st==='away')drawPad(opPad,'Pedir caminhão','$'+Math.ceil(orderCost()-G.orderPaid),G.orderPaid/orderCost(),'');
   else drawPad(opPad,tr.st==='coming'?'A caminho...':tr.st==='parked'?'Descarregue':'Indo embora','',0,'info');
