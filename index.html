@@ -516,7 +516,7 @@ function update(dt){
  // ===== tesoureiros: recolhem o dinheiro dos caixas, café e banheiro =====
  while(TES.length<(G.tes||0)){const k=TES.length;TES.push({x:150+k*40,y:560,mv:false,path:[],tgt:-1,id:'ts'+k,home:{x:150+k*40,y:560}})}
  for(const t of TES){
-  if(t.tgt<0){let best=-1,bv=3;G.pile.forEach((v,i)=>{if(v>bv&&!TES.some(o=>o!==t&&o.tgt===i)){bv=v;best=i}});if(best>=0){t.tgt=best;t.path=route(t,{x:PILE[best].x,y:PILE[best].y+10})}}
+  if(t.tgt<0){let best=-1,bv=.5;G.pile.forEach((v,i)=>{if(v>bv&&!TES.some(o=>o!==t&&o.tgt===i)){bv=v;best=i}});if(best>=0){t.tgt=best;t.path=route(t,{x:PILE[best].x,y:PILE[best].y+10})}}
   if(step(t,120,dt)){if(t.tgt>=0){const i=t.tgt,a=G.pile[i];if(a>0){G.pile[i]=0;G.coins+=a;mis('coins',a);float(PILE[i].x,PILE[i].y,'+$'+Math.floor(a),'#1f8a3a')}t.tgt=-1;t.path=route(t,t.home)}}}
  // ===== ladrões =====
  if(G.exp>=2&&G.served>=40){thiefT-=dt;if(thiefT<=0){thiefT=600;
@@ -536,9 +536,10 @@ function update(dt){
  while(SEGS.length<(G.seg||0)){const k=SEGS.length,h={x:k?214:186,y:684};SEGS.push({x:h.x,y:h.y,home:h,mv:false,path:[],tgt:null,rt:0,id:'sg'+k})}
  for(const g of SEGS){
   if(g.tgt&&!(g.tgt.st==='in'||g.tgt.st==='steal'||g.tgt.st==='run')){g.tgt=null;g.path=route(g,g.home)}
-  if(!g.tgt){const th=THV.find(t=>(t.st==='in'||t.st==='steal'||t.st==='run')&&!SEGS.some(o=>o.tgt===t));if(th){g.tgt=th;g.rt=0}}
+  if(!g.tgt){const th=THV.find(t=>(t.st==='in'||t.st==='steal'||t.st==='run')&&!SEGS.some(o=>o.tgt===t));if(th){g.tgt=th;g.rt=0;g.pat=null}}
   if(g.tgt){g.rt-=dt;if(g.rt<=0){g.rt=.3;g.path=dist(g,g.tgt)<70?[{x:g.tgt.x,y:g.tgt.y}]:route(g,{x:g.tgt.x,y:g.tgt.y})}step(g,140,dt)}
-  else if(step(g,90,dt)){g.x=g.home.x;g.y=g.home.y}}
+  else if(g.pat){if(g.pw>0)g.pw-=dt;else if(step(g,80,dt)){if(g.pat==='go'){g.pat='back';g.pw=1.5+Math.random()*2;g.path=route(g,g.home)}else{g.pat=null;g.it=0}}}
+  else{const at=step(g,90,dt);if(at){g.x=g.home.x;g.y=g.home.y;g.it=(g.it||0)+dt;if(g.it>3+Math.random()*3&&OS.length){const d=SHD(pick(OS));g.pat='go';g.pw=0;g.path=route(g,{x:d.stand.x+(Math.random()-.5)*60,y:d.stand.y})}}}}
  // clientes
  const maxC=Math.min(30+(G.park||0)*2,9+G.exp*4+(G.park||0)*3);
  spawnT-=dt;
