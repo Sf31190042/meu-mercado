@@ -149,11 +149,11 @@ function update(dt){
 }
 let T0=0,flashT=0;
 function finish(ok){endShown=true;let h;
- if(RAID){raidDone({ok:!!ok,why:ok?'':lastWhy});const est=Math.min(20000,Math.floor(LV.cash*(RAID.rv?.15:.10)));
+ if(RAID){raidDone({ok:!!ok,why:ok?'':lastWhy});const est=Math.floor(LV.cash*(RAID.rv?.15:.10));
   h=ok?'<h2>💰 Deu certo!</h2><p>Você abriu o cofre de <b>'+esc(RAID.name)+'</b> e saiu sem ser visto.</p><p style="font-size:22px;font-weight:700;color:#1d6b3a">cerca de +'+money(est)+'</p><p style="font-size:13px;color:#5a6b62">O valor entra quando você voltar ao mercado. A loja dele fica protegida por 4h.</p>'
    :'<h2>🚨 Você foi PRESO!</h2><p>'+(lastWhy||'O alarme disparou.')+'</p><p>Ao voltar ao mercado você paga fiança, advogado e indenização para '+esc(RAID.name)+' (25% do seu caixa).</p>';
   document.getElementById('again').style.display='none';document.getElementById('endT').innerHTML=h;document.getElementById('end').style.display='grid';return}
- if(ok){const amt=Math.min(20000,Math.floor(LV.cash*.10));G.coins+=amt;save();
+ if(ok){const amt=Math.floor(LV.cash*.10);G.coins+=amt;save();
   h='<h2>💰 Deu certo!</h2><p>Você abriu o cofre e saiu sem ser visto.</p><p style="font-size:22px;font-weight:700;color:#1d6b3a">+'+money(amt)+'</p><p style="font-size:13px;color:#5a6b62">10% do caixa da loja ('+money(LV.cash)+'). No jogo de verdade, a loja dele fica protegida por 4h.</p>'}
  else{const pen=Math.min(Math.floor(G.coins),Math.max(300,Math.round(G.coins*.25))),fi=Math.round(pen*.4),ad=Math.round(pen*.2),ind=pen-fi-ad;G.coins-=pen;save();
   h='<h2>🚨 Você foi PRESO!</h2><p>'+(lastWhy||'O alarme disparou.')+'</p><p>Fiança <b>'+money(fi)+'</b><br>Advogado <b>'+money(ad)+'</b><br>Indenização ao dono <b>'+money(ind)+'</b></p><p style="font-size:13px;color:#5a6b62">Total: '+money(pen)+' (25% do seu caixa).</p>'}
