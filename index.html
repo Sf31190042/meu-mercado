@@ -160,7 +160,6 @@ const PADS=[
  {k:'foguete',x:488,y:642,w:72,label:'Patins foguete',rocket:1,max:1,area:1,cost:()=>1000,showIf:()=>G.tenis>=2,need:()=>rocketOn()?'Ativo '+rocketLeft():null},
  {k:'propag',x:566,y:642,w:72,label:'Propaganda',max:2,area:1,cost:l=>[400,900][l]},
  {k:'barista',x:650,y:642,w:72,label:'Barista',max:1,area:2,cost:()=>500,need:()=>G.cafe?null:'Abra o café'},
- {k:'faxina',x:728,y:642,w:72,label:'Faxineiro',max:1,area:2,cost:()=>450,need:()=>G.bath?null:'Abra o banheiro'},
  {k:'seg',x:806,y:642,w:70,label:'Segurança',titles:['Contratar segurança','2º segurança'],max:2,area:2,cost:l=>[700,1500][l]},
  {k:'estoq',x:340,y:-94,w:70,label:'Estoquistas',role:1,max:4,area:0,cost:l=>STEPS.estoq[l][1]},
  {k:'ger',x:414,y:-94,w:70,label:'Gerente',max:1,area:0,cost:()=>600},
@@ -169,8 +168,7 @@ const PADS=[
  {k:'cx2',x:236,y:466,w:120,h:52,label:'Abrir caixa 2',max:1,area:0,cost:()=>250,hideDone:1},
  {k:'cx3',x:430,y:466,w:120,h:52,label:'Abrir caixa 3',max:1,area:1,cost:()=>600,hideDone:1},
  {k:'tes',x:430,y:466,w:120,h:52,label:'Tesoureiro',titles:['Contratar tesoureiro','2º tesoureiro'],max:2,area:1,cost:l=>[8000,15000][l],showIf:()=>G.cx3&&G.fab&&G.fab.own},
- {k:'cafe',x:690,y:224,w:116,label:'Abrir cafeteria',max:1,area:2,cost:()=>500,hideDone:1},
- {k:'bath',x:672,y:396,w:120,label:'Abrir banheiro',max:1,area:2,cost:()=>350,hideDone:1}];
+ {k:'cafe',x:690,y:224,w:116,label:'Abrir cafeteria',max:1,area:2,cost:()=>500,hideDone:1}];
 PADS.forEach(p=>p.h=p.h||58);
 const OP={x:250,y:-94,w:84,h:58},TRUCKX=30;
 const COLS=['#5b8def','#e85d75','#46b37b','#f39c33','#9b6ad6','#38a3b8','#d9534f','#7a8b99'];
@@ -184,7 +182,7 @@ function roleTitle(k,step){const st=STEPS[k][step],r=role(k),nm=NAMES[k];if(!st)
 function fresh(){const g={coins:0,served:0,pile:[0,0,0,0,0,0],items:{},exp:0,expPaid:0,orderPaid:0,padPaid:{},
  sh:[{own:1,stock:4,lvl:0,paid:0,upPaid:0}],dep:PR.map((_,i)=>i===0?60:0),stall:[{d:0,u:0},{d:0,u:0}],truck:{st:'parked',x:TRUCKX,boxes:[0,0]}};
  KEYS.forEach(k=>{g[k]=0;g.padPaid[k]=0});return g}
-function normalize(s){if(s&&(s.sh||s.s)){const g=Object.assign(fresh(),s);if(typeof g.coins!=="number"||!isFinite(g.coins))g.coins=5000;if(!(g.fabPaid>=0))g.fabPaid=0;g.padPaid=Object.assign(fresh().padPaid,s.padPaid||{});
+function normalize(s){if(s&&(s.sh||s.s)){const g=Object.assign(fresh(),s);if(typeof g.coins!=="number"||!isFinite(g.coins))g.coins=5000;if(g.bath||g.faxina){g.coins+=(g.bath?350:0)+(g.faxina?450:0)+((g.pile&&g.pile[4])||0);g.bath=0;g.faxina=0;if(g.pile)g.pile[4]=0}if(!(g.fabPaid>=0))g.fabPaid=0;g.padPaid=Object.assign(fresh().padPaid,s.padPaid||{});
  if(s.s&&!s.sh){g.sh=s.s.map(o=>({own:o.own,stock:o.stock,lvl:0,paid:o.paid||0,upPaid:0}));g.dep=s.s.map(o=>o.dep);delete g.s;if(g.caixa>=4)g.cx2=1}
  while(g.pile.length<6)g.pile.push(0);while(g.dep.length<PR.length)g.dep.push(0);if(!g.items)g.items={};if(g.auto>4)g.auto=4;if(!g.stall)g.stall=[{d:0,u:0},{d:0,u:0}];
  if(g.truck.st==='coming'){g.truck.st='parked';g.truck.x=TRUCKX}if(g.truck.st==='leaving')g.truck.st='away';return g}return null}
