@@ -235,9 +235,9 @@ function updVila(){const b=document.getElementById('vbtn');if(b)b.hidden=!FB_CFG
 async function vilaStart(u,FS,db){vila.FS=FS;vila.db=db;vila.uid=u.uid;vila.name=(u.displayName||'Jogador').split(' ')[0];vila.on=true;updVila();
  try{const snap=await FS.getDoc(FS.doc(db,'players',u.uid));let code=snap.exists()?snap.data().code:'';
   for(let i=0;i<6&&!code;i++){const c=Math.random().toString(36).slice(2,8).toUpperCase();if(c.length<6)continue;try{await FS.setDoc(FS.doc(db,'codes',c),{uid:u.uid});code=c}catch(e){}}
-  vila.code=code;await vilaBeat();vilaEvents();
+  vila.code=code;await vilaBeat();vilaEvents();raidResult();
   if(!vila.started){vila.started=true;setInterval(()=>{if(vila.on&&!document.hidden)vilaBeat()},30000);setInterval(()=>{if(vila.on)vilaEvents()},40000)}}catch(e){}}
-async function vilaBeat(){const {FS,db}=vila;if(!vila.on)return;try{await FS.setDoc(FS.doc(db,'players',vila.uid),{name:vila.name,code:vila.code,lastSeen:FS.serverTimestamp(),coins:Math.floor(G.coins),served:G.served||0,exp:G.exp||0,cams:G.cams||0},{merge:true})}catch(e){}}
+async function vilaBeat(){const {FS,db}=vila;if(!vila.on)return;try{await FS.setDoc(FS.doc(db,'players',vila.uid),{name:vila.name,code:vila.code,lastSeen:FS.serverTimestamp(),coins:Math.floor(G.coins),served:G.served||0,exp:G.exp||0,cams:G.cams||0},{merge:true})}catch(e){}try{await FS.setDoc(FS.doc(db,'players',vila.uid),{seg:G.seg||0},{merge:true})}catch(e){}}
 async function vilaEvents(){const {FS,db}=vila;if(!vila.on)return;
  try{const qs=await FS.getDocs(FS.query(FS.collection(db,'events'),FS.where('to','==',vila.uid),FS.where('done','==',false)));
   if(!G.evDone)G.evDone=[];if(!G.revenge)G.revenge={};
@@ -264,26 +264,40 @@ function vilaRender(){const now=Date.now(),cams=G.cams||0,rv=G.revenge||{};
  for(const f of vila.friends){const on=vOnline(f),shield=(f.exp||0)<2,locked=f.lockUntil>now,isRv=rv[f.uid]&&rv[f.uid].until>now;
   let st=on?'Online':'Dormindo';if(shield)st+=' · escudo de novato';else if(locked)st+=' · protegida por '+Math.ceil((f.lockUntil-now)/36e5)+'h';
   h+='<div class="row"><span class="dot'+(on?' on':'')+'"></span><div class="nm"><b>'+esc(f.name||'Jogador')+'</b><small>'+st+' · caixa '+money(f.coins||0)+'</small></div>'
-   +(isRv?'<button class="a" data-v="raid" data-r="1" data-u="'+esc(f.uid)+'">Vingança</button>':'<button class="a" data-v="raid" data-u="'+esc(f.uid)+'">Saquear $50</button>')
+   +(isRv?'<button class="a" data-v="raid" data-r="1" data-u="'+esc(f.uid)+'">Vingança</button>':'<button class="a" data-v="raid" data-u="'+esc(f.uid)+'">Invadir $50</button>')
    +'<button class="a y" data-v="gift" data-u="'+esc(f.uid)+'" title="Mandar 20 produtos">🎁</button></div>'}
- h+='<h3>Proteção da sua loja</h3><div class="row"><div class="nm"><b>Câmeras e alarme: nível '+cams+'/2</b><small>'+(cams?'Chance de prender quem te saquear dormindo: '+(cams>1?55:30)+'%':'Sem câmeras: ladrões só são presos se você estiver online.')+'</small></div>'
+ h+='<h3>Proteção da sua loja</h3><div class="row"><div class="nm"><b>Câmeras e alarme: nível '+cams+'/2</b><small>'+(cams?(cams>1?'4 câmeras e 3 lasers':'3 câmeras e 2 lasers')+' na sua loja durante um assalto. Seguranças contratados também fazem ronda.':'Sem câmeras: sua loja fica fácil de invadir. Seguranças contratados fazem ronda.')+'</small></div>'
   +(cams<2?'<button class="a g" data-v="cam">'+money(cams?2000:900)+'</button>':'')+'</div>';
  const rk=[{name:vila.name+' (você)',served:G.served||0,me:1}].concat(vila.friends).sort((a,b)=>(b.served||0)-(a.served||0));
  h+='<h3>🏆 Ranking da vila</h3>'+rk.map((r,i)=>'<div class="row"><b style="width:24px">'+(i+1)+'º</b><div class="nm"><b>'+esc(r.name||'Jogador')+'</b><small>'+(r.served||0)+' clientes atendidos</small></div></div>').join('');
- h+='<p style="font-size:12px;color:#5a6b62;margin-top:10px">Regras: só dá para saquear quem está dormindo (offline). O saque leva até 10% do caixa (15% na vingança) e a loja fica protegida por 4h. Quem tenta roubar alguém online é preso e paga fiança, advogado e indenização.</p>';
+ h+='<p style="font-size:12px;color:#5a6b62;margin-top:10px">Regras: você só invade a loja de quem está dormindo (offline). Lá dentro, abra o cofre e saia sem ser visto pelas câmeras, lasers e seguranças do dono. Deu certo: leva até 10% do caixa (15% na vingança) e a loja fica protegida por 4h. Foi pego, ou o dono estava online: paga fiança, advogado e indenização.</p>';
  document.getElementById('vilaP').innerHTML=h}
 async function vilaAdd(){const {FS,db}=vila,c=(document.getElementById('vcode').value||'').trim().toUpperCase();if(c.length!==6)return vMsg('Digite o código de 6 letras do seu amigo.');
  if(c===vila.code)return vMsg('Esse é o seu próprio código.');
  try{const d=await FS.getDoc(FS.doc(db,'codes',c));if(!d.exists())return vMsg('Código não encontrado.');const fid=d.data().uid;
   const b=FS.writeBatch(db);b.set(FS.doc(db,'players',vila.uid,'friends',fid),{at:FS.serverTimestamp()});b.set(FS.doc(db,'players',fid,'friends',vila.uid),{at:FS.serverTimestamp()});await b.commit();
   await vilaLoad();vilaRender();vMsg('Amigo adicionado! 🎉')}catch(e){vMsg('Não deu para adicionar agora. Tente de novo.')}}
+async function raidResult(){let r=null;try{r=JSON.parse(localStorage.getItem('mmRaidRes')||'null')}catch(e){}if(!r||!vila.on)return;localStorage.removeItem('mmRaidRes');const {FS,db}=vila;
+ try{if(r.ok){const [ps,ls]=await Promise.all([FS.getDoc(FS.doc(db,'players',r.fid)),FS.getDoc(FS.doc(db,'locks',r.fid))]);const p=ps.data()||{};
+   if(ls.exists()&&tsMs(ls.data().until)>Date.now())return toast('Outro jogador chegou antes!','A loja de '+(p.name||'seu amigo')+' já tinha sido saqueada.');
+   const amt=Math.min(20000,Math.floor((p.coins||0)*(r.rv?.15:.10)));if(amt<1)return toast('O cofre estava vazio.','');
+   const b=FS.writeBatch(db);b.set(FS.doc(db,'locks',r.fid),{until:FS.Timestamp.fromMillis(Date.now()+4*36e5),by:vila.uid});
+   b.set(FS.doc(FS.collection(db,'events')),{type:'raid',from:vila.uid,fromName:vila.name,to:r.fid,amount:amt,rv:!!r.rv,done:false,at:FS.serverTimestamp()});await b.commit();
+   G.coins+=amt;mis('coins',amt);save();cloudPush();toast('💰 Assalto concluído!','Você levou '+money(amt)+' da loja de '+(p.name||'seu amigo')+'.')}
+  else{const pen=Math.min(Math.floor(G.coins),Math.max(300,Math.round(G.coins*.25)));const fi=Math.round(pen*.4),ad=Math.round(pen*.2),ind=pen-fi-ad;G.coins-=pen;save();cloudPush();
+   try{await FS.addDoc(FS.collection(db,'events'),{type:'indemn',from:vila.uid,fromName:vila.name,to:r.fid,amount:ind,done:false,at:FS.serverTimestamp()})}catch(e){}
+   toast('🚨 Você foi PRESO!','Fiança '+money(fi)+' · Advogado '+money(ad)+' · Indenização '+money(ind))}}
+ catch(e){toast('Não deu para registrar o assalto.','A loja pode estar protegida agora.')}}
 async function vilaRaid(fid,isRv){const {FS,db}=vila;const f=vila.friends.find(x=>x.uid===fid);if(!f)return;
  try{const [ps,ls]=await Promise.all([FS.getDoc(FS.doc(db,'players',fid)),FS.getDoc(FS.doc(db,'locks',fid))]);const p=ps.data()||{},lock=ls.exists()?tsMs(ls.data().until):0;
   if((p.exp||0)<2)return vMsg('🛡 '+esc(p.name)+' ainda tem escudo de novato (menos de 2 ampliações).');
   if(lock>Date.now())return vMsg('Essa loja foi saqueada há pouco. Tente em '+Math.ceil((lock-Date.now())/36e5)+'h.');
   if(!isRv){if(G.coins<50)return vMsg('Você precisa de $50 para contratar o saque.');G.coins-=50}
-  const camCatch=[0,.3,.55][p.cams||0]||0,online=vOnline(p);
-  if(online||Math.random()<camCatch){const pen=Math.min(Math.floor(G.coins),Math.max(300,Math.round(G.coins*.25)));const fi=Math.round(pen*.4),ad=Math.round(pen*.2),ind=pen-fi-ad;G.coins-=pen;
+  const online=vOnline(p);
+  if(!online){if((p.coins||0)<10){save();vilaRender();return vMsg('O caixa dessa loja está vazio.')}
+   try{localStorage.setItem('mmRaid',JSON.stringify({fid,name:p.name||'Amigo',cash:Math.floor(p.coins||0),cams:p.cams||0,seg:p.seg||0,rv:!!isRv,at:Date.now()}))}catch(e){}
+   if(isRv&&G.revenge)delete G.revenge[fid];document.getElementById('vila').style.display='none';openSub('assalto.html');return}
+  if(online){const pen=Math.min(Math.floor(G.coins),Math.max(300,Math.round(G.coins*.25)));const fi=Math.round(pen*.4),ad=Math.round(pen*.2),ind=pen-fi-ad;G.coins-=pen;
    try{await FS.addDoc(FS.collection(db,'events'),{type:'indemn',from:vila.uid,fromName:vila.name,to:fid,amount:ind,done:false,at:FS.serverTimestamp()})}catch(e){}
    save();vilaRender();return vMsg('🚨 <b>Você foi PRESO!</b> '+(online?esc(p.name)+' estava online.':'As câmeras de '+esc(p.name)+' te pegaram.')+'<br>Fiança '+money(fi)+' · Advogado '+money(ad)+' · Indenização '+money(ind))}
   const amt=Math.min(20000,Math.floor((p.coins||0)*(isRv?.15:.10)));if(amt<1){save();vilaRender();return vMsg('O caixa dessa loja está vazio.')}
@@ -596,8 +610,11 @@ function update(dt){
  while(REPS.length<role('rep').n){const k=REPS.length;REPS.push({x:120+k*26,y:440,home:{x:120+k*26,y:440},mv:false,path:[],st:'idle',job:-1,t:0,carry:{k:-1,n:0,box:false},uni:'#1fb37c',id:'r'+k})}
  const rcap=[5,8,12][role('rep').lv-1];
  for(const R of REPS){
-  if(R.st==='idle'){let best=-1,bs=99;OS.forEach(j=>{const s=shS(j),p=SHD(j).prod;if(s.stock<=maxs(j)/2&&s.stock<bs&&G.dep[p]>0&&!REPS.some(o=>o!==R&&o.job===j)&&!(c.k===p&&c.n>0&&!c.box)){bs=s.stock;best=j}});
-   if(best>=0){R.job=best;R.path=route(R,{x:CR[SHD(best).prod].x,y:104});R.st='go1'}}
+  if(R.st==='idle'){let best=-1,bs=99;OS.forEach(j=>{const s=shS(j),p=SHD(j).prod;if(s.stock<=maxs(j)*(REPS.length>3?.75:.5)&&s.stock<bs&&G.dep[p]>0&&!REPS.some(o=>o!==R&&o.job===j)&&!(c.k===p&&c.n>0&&!c.box)){bs=s.stock;best=j}});
+   if(best>=0){R.it=0;R.job=best;R.path=route(R,{x:CR[SHD(best).prod].x,y:104});R.st='go1'}
+   else{R.it=(R.it||0)+dt;if(R.it>2+Math.random()*4&&OS.length){R.it=0;const d=SHD(pick(OS));R.path=route(R,{x:d.stand.x+(Math.random()-.5)*50,y:d.stand.y});R.st='wan'}}}
+  else if(R.st==='wan'){if(step(R,staffSp('rep')*.55,dt)){R.st='look';R.t=1.2+Math.random()*2}}
+  else if(R.st==='look'){R.t-=dt;if(R.t<=0){R.st='idle';R.it=1.5}}
   else if(R.st==='go1'&&step(R,staffSp('rep'),dt)){R.st='pick';R.t=0;R.carry={k:SHD(R.job).prod,n:0,box:false}}
   else if(R.st==='pick'){R.t+=dt;if(R.t>.16){R.t=0;const s=shS(R.job),p=SHD(R.job).prod;
    if(G.dep[p]>0&&R.carry.n<Math.min(rcap,maxs(R.job)-s.stock)){G.dep[p]--;R.carry.n++}
