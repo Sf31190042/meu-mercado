@@ -936,16 +936,50 @@ function build3D(){
  const flyB=[];for(let k=0;k<14;k++){const b=billMesh();b.visible=false;scene.add(b);flyB.push(b)}
 
  // ---------- caminhão ----------
- const truck=new THREE.Group();scene.add(truck);
- {truck.add(mesh(box(5.8,2.0,2.2),'#f7f7f2',2.9,1.35,0));truck.add(mesh(box(5.82,.3,2.22),'#e8453c',2.9,.55,0));truck.add(mesh(box(5.82,.12,2.22),'#1fb37c',2.9,.76,0));
-  const LT=textTex('MEU MERCADO','#1fb37c','#fff',384,72);const l1=plane(3.6,.68,LT);l1.position.set(2.9,1.5,1.11);truck.add(l1);
-  truck.add(mesh(box(1.9,1.6,2.1),'#e8453c',6.9,1.15,0));truck.add(mesh(box(.06,.6,1.7),'#29364a',7.86,1.55,0));
-  const ws=mesh(box(.04,.5,1.55),'#9fd3ec',7.89,1.56,0,{noCast:true});ws.material=new THREE.MeshBasicMaterial({color:'#a9dcf0'});truck.add(ws);
-  for(const wx of[1.1,4.6,6.9])for(const wz of[-1.05,1.05]){const w=mesh(cyl(.42,.42,.3,16),'#1f2126',wx,.42,wz);w.rotation.x=Math.PI/2;truck.add(w);const hub=mesh(cyl(.18,.18,.32,10),'#9aa0a8',wx,.42,wz);hub.rotation.x=Math.PI/2;truck.add(hub)}
-  truck.add(mesh(box(.1,.16,.3),'#fff6c2',7.86,.8,.75));truck.add(mesh(box(.1,.16,.3),'#fff6c2',7.86,.8,-.75))}
+ // ---------- caminhão baú detalhado (frente para +x) ----------
+ function makeBoxTruck(o){o=o||{};const g=new THREE.Group(),L=o.len||5.6,cab=o.cab||'#e8453c',body=o.body||'#f7f7f2',stripe=o.stripe||'#1fb37c',brand=o.brand||'MEU MERCADO';
+  const MS=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.5:r,metalness:m||0});
+  const add=(geo,mat,x,y,z,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;m.castShadow=true;g.add(m);return m};
+  const B3=(w,h,d)=>new THREE.BoxGeometry(w,h,d),C3=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||16);
+  const dark=MS('#2a2d33',.7),chrome=MS('#c9cdd3',.25,.8),glass=new THREE.MeshStandardMaterial({color:'#7fb6d6',roughness:.08,metalness:.3}),tire=MS('#1b1c20',.9);
+  // chassi
+  add(B3(L+2.6,.22,1.5),dark,L/2+.9,.62,0);
+  // baú
+  add(B3(L,2.3,2.3),MS(body,.55),L/2,1.95,0);
+  add(B3(L+.02,.16,2.32),MS(stripe,.5),L/2,1.05,0);add(B3(L+.02,.1,2.32),MS(cab,.5),L/2,1.2,0);
+  add(B3(L+.04,.06,2.36),MS('#d8dade',.4),L/2,3.12,0);
+  for(let x=.6;x<L;x+=.9){add(B3(.04,2.2,2.33),MS('#e6e7ea',.5),x,1.97,0)}
+  // portas traseiras
+  add(B3(.05,2.2,2.24),MS('#e9eaee',.45),-.03,1.95,0);add(B3(.06,2.1,.04),dark,-.06,1.95,0);
+  for(const z of[-.35,.35])add(B3(.08,.5,.06),chrome,-.08,1.8,z);
+  // logotipo dos dois lados
+  {const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle=stripe;x.beginPath();x.roundRect?x.roundRect(4,8,504,112,40):x.rect(4,8,504,112);x.fill();
+   x.font='700 64px Fredoka, system-ui, sans-serif';x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(brand,256,68);
+   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const mat=new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false});
+   for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(L*.78,L*.78/4),mat);p.position.set(L/2,2.15,s*1.162);if(s<0)p.rotation.y=Math.PI;g.add(p)}}
+  // cabine
+  const cx=L+1.25;add(B3(1.9,1.9,2.2),MS(cab,.4),cx,1.55,0);
+  add(B3(.5,.9,2.2),MS(cab,.4),cx+1.0,1.0,0);                       // capô curto
+  const ws=add(B3(.06,.85,1.9),glass,cx+.97,2.0,0);ws.rotation.z=-.18;  // para-brisa inclinado
+  for(const s of[-1,1]){add(B3(1,.7,.04),glass,cx+.15,2.05,s*1.105)} // janelas laterais
+  add(B3(1.9,.5,2.24),MS(cab,.4),cx-.05,2.65,0);add(B3(.9,.35,2.1),MS(body,.5),cx-.4,3.0,0); // teto e defletor
+  add(B3(.08,.5,1.5),dark,cx+1.27,1.0,0);for(let y=.82;y<=1.2;y+=.12)add(B3(.09,.04,1.4),chrome,cx+1.29,y,0); // grade
+  add(B3(.25,.22,2.3),MS('#3a3d44',.6),cx+1.3,.62,0);                  // para-choque
+  for(const s of[-1,1]){const hl=add(B3(.06,.18,.34),new THREE.MeshBasicMaterial({color:'#fff7c8'}),cx+1.28,1.0,s*.88);hl.castShadow=false;
+   add(B3(.06,.1,.2),new THREE.MeshBasicMaterial({color:'#f5a623'}),cx+1.28,1.22,s*.95);
+   add(C3(.02,.02,.5,6),dark,cx+.8,2.1,s*1.25,0,Math.PI/2);add(B3(.08,.35,.18),dark,cx+.85,2.05,s*1.38)} // espelhos
+  for(const s of[-1,1])add(B3(.06,.1,.3),new THREE.MeshBasicMaterial({color:'#d0302a'}),-.06,.95,s*.95); // lanternas
+  add(C3(.25,.25,.9,14),chrome,L+.3,.7,-.95,0,Math.PI/2);              // tanque
+  // rodas (traseiras duplas)
+  const wheels=[];const wheel=(x,z,dual)=>{const w=new THREE.Group();w.position.set(x,.48,z);
+   const t1=new THREE.Mesh(C3(.48,.48,dual?.5:.32,22),tire);t1.rotation.x=Math.PI/2;t1.castShadow=true;w.add(t1);
+   const rim=new THREE.Mesh(C3(.26,.26,(dual?.5:.32)+.02,12),chrome);rim.rotation.x=Math.PI/2;w.add(rim);
+   const hub=new THREE.Mesh(C3(.09,.09,(dual?.5:.32)+.05,8),dark);hub.rotation.x=Math.PI/2;w.add(hub);g.add(w);wheels.push(w)};
+  for(const s of[-1,1]){wheel(.9,s*1.0,1);wheel(2.1,s*1.0,1);wheel(cx+.55,s*1.02,0);add(B3(.04,.4,.3),dark,2.75,.45,s*1.0)}
+  g.userData.wheels=wheels;g.userData.spin=d=>wheels.forEach(w=>w.rotation.z-=d);
+  return g}
+ const truck=new THREE.Group();scene.add(truck);{const bt=makeBoxTruck({len:5.4});truck.add(bt);truck.userData.bt=bt}
  truck.position.set(0,0,-3.6);
- if(CARS.delivery){truck.children.forEach(c=>c.visible=false);const src=CARS.delivery,f=src.fit,sc=7.4/f.len,m=src.scene.clone(true);
-  m.scale.setScalar(sc);m.rotation.y=Math.PI/2;m.position.set(3.9-f.cz*sc,-f.y0*sc,f.cx*sc);truck.add(m)}
  const pallet=new THREE.Group();scene.add(pallet);pallet.add(mesh(box(6.4,.14,1.3),'#b88a52',3.2,.07,0,{recv:true}));
  const pCartons=[];for(let k=0;k<12;k++){const cm=cartonMesh(0);cm.position.set(.5+(k%6)*1.04,.14+Math.floor(k/6)*.36,0);cm.scale.set(1.6,1,1.8);pallet.add(cm);pCartons.push(cm)}
  const palletRing=new THREE.Mesh(new THREE.PlaneGeometry(7,1.9),new THREE.MeshBasicMaterial({color:'#3fae78',transparent:true,opacity:.28,depthWrite:false}));palletRing.rotation.x=-Math.PI/2;palletRing.position.set(3.2,.02,0);pallet.add(palletRing);
@@ -1101,7 +1135,7 @@ function build3D(){
   if(tr.st==='away')drawPad(opPad,'Pedir caminhão','$'+Math.ceil(orderCost()-G.orderPaid),G.orderPaid/orderCost(),'');
   else drawPad(opPad,tr.st==='coming'?'A caminho...':tr.st==='parked'?'Descarregue':'Indo embora','',0,'info');
   // caminhão
-  truck.visible=tr.st!=='away';truck.position.x=tr.x/U;
+  truck.visible=tr.st!=='away';if(truck.userData.lx!=null&&truck.userData.lx!==tr.x)truck.userData.bt.userData.spin((tr.x-truck.userData.lx)/U/.48);truck.userData.lx=tr.x;truck.position.x=tr.x/U;
   pallet.visible=tr.st==='parked';pallet.position.set(tr.x/U+.3,0,-1.4);
   pCartons.forEach((cm,k)=>{cm.visible=k<tr.boxes.length;if(cm.visible)cm.userData.tag.material=M(PR[tr.boxes[k]].col)});
   palletRing.visible=tr.boxes.length>0&&(inR(P,truckZone())||!role('estoq').n);palletRing.material.opacity=.2+.15*Math.sin(T*5);

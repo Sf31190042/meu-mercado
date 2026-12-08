@@ -54,19 +54,35 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
+
 /* ============ SALVAMENTO (o mesmo do mercado) ============ */
 const KEY='meuMercado3d';
 let G=null;try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!G)G={coins:0,served:0};
-// insumos (raw): 0 trigo, 1 cana. produtos (out): 0 pães, 1 doces, 2 refrigerante -> índices no mercado
-const RAW=[{n:'Frutas',col:'#e8453c'},{n:'Trigo',col:'#e0b84a'},{n:'Milho',col:'#f2c230'},{n:'Leite',col:'#f4f4f4'},{n:'Gado',col:'#8a5a3a'}];
-const MACH=[{n:'Padaria',raw:1,out:0,col:'#d9963f',cost:0},{n:'Laticínios',raw:3,out:1,col:'#3d86d9',cost:60000},{n:'Frigorífico',raw:4,out:2,col:'#c9566a',cost:120000},{n:'Cerealista',raw:2,out:3,col:'#e0a21b',cost:200000},{n:'Doceria',raw:3,out:4,col:'#b54fa0',cost:300000},{n:'Engarrafadora',raw:0,out:5,col:'#d4372f',cost:450000},{n:'Congelados',raw:1,out:6,col:'#4aa8d8',cost:650000}];
-const OUT=[{n:'Pães',mk:1,md:250,col:'#d9963f'},{n:'Leite',mk:2,md:300,col:'#3d86d9'},{n:'Carnes',mk:4,md:400,col:'#c9566a'},{n:'Cereais',mk:8,md:500,col:'#e0a21b'},{n:'Doces',mk:5,md:450,col:'#b54fa0'},{n:'Refrigerante',mk:3,md:350,col:'#d4372f'},{n:'Congelados',mk:6,md:500,col:'#4aa8d8'}];
-const FARM_COST=300000,SUPPLY_UNIT=3;const NM=MACH.length;
-function fabFresh(){return{own:0,mach:1,raw:[0,0,0,0,0],buf:Array(NM).fill(0),inq:Array(NM).fill(0),out:Array(NM).fill(0),ops:0,speed:0,padPaid:{},expPaid:0,mt:Array(NM).fill(0),v:2}}
-function fabNorm(){if(!G.fab)G.fab=fabFresh();const B=G.fab,d=fabFresh();const mig=B.v!==2&&B.raw;for(const k in d)if(B[k]==null)B[k]=d[k];
- if(mig){const old=B.raw||[];B.raw=[0,old[0]||0,old[1]||0,0,0];B.buf=d.buf.slice();B.inq=d.inq.slice();B.out=d.out.slice();B.mt=d.mt.slice();B.v=2}
- ['buf','inq','out','mt'].forEach(k=>{while(B[k].length<NM)B[k].push(0)});while(B.raw.length<5)B.raw.push(0);B.mach=Math.min(B.mach||1,NM);return B}
+// INSUMOS: os que vêm da fazenda (farm = índice no galpão da fazenda) e os que vêm do fornecedor. A água é encanada (grátis).
+const RAW=[{n:'Trigo',col:'#e0b84a',farm:1},{n:'Leite cru',col:'#f4f4f4',farm:3},{n:'Carne bruta',col:'#b5403f',farm:4},{n:'Cereal',col:'#f2c230',farm:2},
+ {n:'Açúcar',col:'#ffffff',price:4},{n:'Chocolate',col:'#5a3420',price:6},{n:'Xarope de guaraná',col:'#8b1e1e',price:5},{n:'Limpeza a granel',col:'#7a6fd6',price:4}];
+// MÁQUINAS: receita = lista de insumos (1 de cada faz 1 produto). água = usa água encanada.
+const MACH=[
+ {n:'Padaria',rec:[0],agua:1,out:0,col:'#d9963f',cost:0},
+ {n:'Laticínios',rec:[1],out:1,col:'#3d86d9',cost:60000},
+ {n:'Frigorífico',rec:[2],out:2,col:'#c9566a',cost:120000},
+ {n:'Cereais',rec:[3],out:3,col:'#e0a21b',cost:200000},
+ {n:'Doceria',rec:[4,5],out:4,col:'#b54fa0',cost:300000},
+ {n:'Refrigerantes',rec:[4,6],agua:1,out:5,col:'#d4372f',cost:450000},
+ {n:'Congelados',rec:[2],out:6,col:'#4aa8d8',cost:650000},
+ {n:'Envase de limpeza',rec:[7],out:7,col:'#7a6fd6',cost:800000}];
+const OUT=[{n:'Pães',mk:1,md:250,col:'#d9963f'},{n:'Leite',mk:2,md:300,col:'#3d86d9'},{n:'Carnes',mk:4,md:400,col:'#c9566a'},{n:'Cereais',mk:8,md:500,col:'#e0a21b'},
+ {n:'Doces',mk:5,md:450,col:'#b54fa0'},{n:'Refrigerante',mk:3,md:350,col:'#d4372f'},{n:'Congelados',mk:6,md:500,col:'#4aa8d8'},{n:'Limpeza',mk:7,md:500,col:'#7a6fd6'}];
+const NM=MACH.length,NR=RAW.length,FARM_COST=300000;
+function fabFresh(){return{own:0,mach:1,raw:Array(NR).fill(0),buf:Array(NM).fill(0),inq:MACH.map(m=>m.rec.map(()=>0)),out:Array(NM).fill(0),ops:0,speed:0,padPaid:{},expPaid:0,mt:Array(NM).fill(0),v:3}}
+function fabNorm(){if(!G.fab)G.fab=fabFresh();const B=G.fab,d=fabFresh();
+ if(B.own&&B.v!==3){const old=B.raw||[];const nr=d.raw.slice();if(B.v===2){nr[0]=old[1]||0;nr[1]=old[3]||0;nr[2]=old[4]||0;nr[3]=old[2]||0}else{nr[0]=old[0]||0}
+  B.raw=nr;B.buf=d.buf.slice();B.inq=d.inq.map(a=>a.slice());B.out=d.out.slice();B.mt=d.mt.slice();B.v=3}
+ for(const k in d)if(B[k]==null)B[k]=d[k];B.v=3;
+ while(B.raw.length<NR)B.raw.push(0);['buf','out','mt'].forEach(k=>{while(B[k].length<NM)B[k].push(0)});
+ if(!Array.isArray(B.inq[0]))B.inq=d.inq.map(a=>a.slice());while(B.inq.length<NM)B.inq.push(MACH[B.inq.length].rec.map(()=>0));
+ B.mach=Math.max(1,Math.min(B.mach||1,NM));return B}
 let B=fabNorm();
 const farmOwn=()=>!!(G.farm&&G.farm.own);
 function save(){G.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
@@ -86,85 +102,107 @@ document.getElementById('back').addEventListener('click',e=>{e.stopPropagation()
 document.getElementById('farmB').addEventListener('click',e=>{e.stopPropagation();go('fazenda.html')});
 if(!B.own)document.getElementById('lock').style.display='grid';
 
-/* ============ REGRAS DA FÁBRICA (unidades do mundo 3D) ============ */
-const inR=(o,r)=>o.x>r.x&&o.x<r.x+r.w&&o.z>r.z&&o.z<r.z+r.h;
-// recebimento (à esquerda), máquinas (no meio, em fila), expedição (à direita)
-const RAWZ=[0,1,2,3,4].map(r=>({x:-9.5,z:1+r*3,w:2.8,h:2.6}));
-const MX=i=>1.5+i*5;
-const MIN=i=>({x:MX(i)-1.5,z:2.2,w:3,h:2.2});       // entrada da máquina (põe insumo)
-const MOUTZ=i=>({x:MX(i)-1.5,z:8.2,w:3,h:2.2});     // saída da máquina (pega produto)
-const EXP={x:39,z:3,w:3.4,h:7};
-const capRaw=()=>8+4*(G.cesta||0),BATCH=1;
-const procT=()=>[2.4,1.7,1.1][B.speed||0];           // segundos por unidade
-const BUFMAX=30;
-const PADS=[
- {k:'supply',x:-6,z:12,w:3,h:2.4,label:'Comprar insumos'},
- {k:'ops',x:-2.6,z:12,w:3,h:2.4,label:'Operários',titles:['Contratar operário','2º operário','3º operário'],max:3,cost:l=>[500,1100,2200][l]},
- {k:'speed',x:.8,z:12,w:3,h:2.4,label:'Máquinas rápidas',titles:['Máquinas nível 2','Máquinas nível 3'],max:2,cost:l=>[1200,3000][l]},
- {k:'ship',x:39,z:11.4,w:3.4,h:2.4,label:'Enviar ao mercado'}];
-const expPad=()=>({x:MX(B.mach)-1.5,z:4.8,w:3,h:3});
 
-let TRK=null,trkT=0,trkN=0;function truckGo(){}function truckOut(n){trkT=6;trkN=n}
-let P={x:-3,z:7,mv:false,carry:{t:'',k:-1,n:0},id:'me'},OPS=[],fl=[],T=0,saveT=0,padHold={k:'',t:0,f:-1},frameN=0,hintText='';
+/* ============ REGRAS DA FÁBRICA (unidades do mundo 3D) ============ */
+// Doca de recebimento (esquerda, caminhões grandes) -> paletes de insumos -> máquinas (fila no meio) -> expedição (direita, caminhão de entrega ao mercado)
+const inR=(o,r)=>o.x>r.x&&o.x<r.x+r.w&&o.z>r.z&&o.z<r.z+r.h;
+const RAWZ=[...Array(NR).keys()].map(r=>({x:r<4?-13:-9.6,z:1+(r%4)*3.3,w:2.8,h:2.8}));
+const MX=i=>2+i*5;
+const MIN=i=>({x:MX(i)-1.6,z:2,w:3.2,h:2.4});      // entrada da máquina (lado de cima)
+const MOUTZ=i=>({x:MX(i)-1.6,z:8.4,w:3.2,h:2.4});  // saída da máquina (lado de baixo)
+const EXP={x:42,z:3,w:3.4,h:7};
+const capC=()=>8+4*(G.cesta||0);
+const procT=()=>[2.4,1.7,1.1][B.speed||0];
+const BUFMAX=30,QMAX=20;
+const PADS=[
+ {k:'farm',x:-13,z:14.4,w:3.2,h:2.6,label:'Pedir da fazenda'},
+ {k:'supply',x:-9.4,z:14.4,w:3.2,h:2.6,label:'Comprar do fornecedor'},
+ {k:'ops',x:-4.2,z:14.4,w:3.2,h:2.6,label:'Operários',titles:['Contratar operário','2º operário','3º operário','4º operário'],max:4,cost:l=>[500,1100,2200,4000][l]},
+ {k:'speed',x:-.6,z:14.4,w:3.2,h:2.6,label:'Máquinas rápidas',titles:['Máquinas nível 2','Máquinas nível 3'],max:2,cost:l=>[1200,3000][l]},
+ {k:'ship',x:42,z:11.4,w:3.4,h:2.6,label:'Enviar ao mercado'}];
+const expPad=()=>({x:MX(B.mach)-1.6,z:4.8,w:3.2,h:3});
+
+// veículos: caminhão grande de entrada (fazenda ou fornecedor) e caminhão de entrega ao mercado
+const INT={st:'away',t:0,load:null,from:''},OUTT={st:'dock',t:0,n:0};
+const FORK={x:-15,z:7,mv:false,carry:0,tgt:null};
+let TRK=null,TRKIN=null;
+let P={x:-4,z:8,mv:false,carry:{t:'',k:-1,n:0},id:'me'},OPS=[],fl=[],T=0,saveT=0,padHold={k:'',t:0,f:-1},frameN=0,hintText='';
 const speed=()=>7*[1,1.3,1.6][G.tenis||0]*(((G.rocketUntil||0)>Date.now())?1.6:1);
-function float(x,z,s,c){fl.push({x,z,s,c:c||'#1d6b3a',t:1.4,h:2})}
+function float(x,z,s,c){fl.push({x,z,s,c:c||'#1d6b3a',t:1.6,h:2})}
 let payLock=false,lastPayF=-9;
-function pay(obj,key,cost,dt){if(payLock){if(lastPayF>=frameN-1){lastPayF=frameN;return false}payLock=false}lastPayF=frameN;const need=cost-(obj[key]||0);if(need<=.01){payLock=true;return true}
+function pay(obj,key,cost,dt){if(payLock){if(lastPayF>=frameN-1){lastPayF=frameN;return false}payLock=false}lastPayF=frameN;if(!(obj[key]>0))obj[key]=0;const need=cost-obj[key];if(need<=.01){payLock=true;return true}
  if(padHold.k!==key||padHold.f<frameN-1)padHold={k:key,t:0,f:frameN};padHold.f=frameN;padHold.t+=dt;if(padHold.t<.8)return false;
- const amt=Math.min(G.coins,need,Math.max(cost*dt*.9,30*dt));if(amt<=0)return false;G.coins-=amt;obj[key]=(obj[key]||0)+amt;if(obj[key]>=cost-.01){payLock=true;return true}return false}
+ const amt=Math.min(G.coins,need,Math.max(cost*dt*.9,30*dt));if(amt<=0)return false;G.coins-=amt;obj[key]+=amt;if(obj[key]>=cost-.01){payLock=true;return true}return false}
 function hold(key,dt,need){if(padHold.k!==key||padHold.f<frameN-1)padHold={k:key,t:0,f:frameN};padHold.f=frameN;padHold.t+=dt;if(padHold.t>=need){padHold.t=0;return true}return false}
-// ações de transporte (jogador e operários usam as mesmas)
+const usedRaw=()=>[...new Set(MACH.slice(0,B.mach).flatMap(m=>m.rec))];
+// pedidos: o caminhão chega, a empilhadeira descarrega e os insumos entram nos paletes
+function orderFarm(){if(INT.st!=='away')return float(-11,14,'Já tem um caminhão a caminho','#c0392b');const F=G.farm,load=Array(NR).fill(0);let n=0;
+ usedRaw().forEach(r=>{if(RAW[r].farm==null)return;const q=Math.min((F.st&&F.st[RAW[r].farm])||0,60);if(q>0){F.st[RAW[r].farm]-=q;load[r]=q;n+=q}});
+ if(!n)return float(-11,14,'A fazenda não tem produção pronta para a fábrica','#c0392b');INT.st='coming';INT.t=0;INT.load=load;INT.from='fazenda';float(-11,14,'Caminhão da fazenda a caminho');save()}
+function orderSupply(){if(INT.st!=='away')return float(-8,14,'Já tem um caminhão a caminho','#c0392b');const load=Array(NR).fill(0);let cost=0;
+ usedRaw().forEach(r=>{if(RAW[r].farm!=null&&farmOwn())return;const q=20*MACH.slice(0,B.mach).filter(m=>m.rec.includes(r)).length;load[r]=q;cost+=q*(RAW[r].price||3)});
+ if(!cost)return float(-8,14,'Tudo que você usa vem da fazenda','#c0392b');if(G.coins<cost)return float(-8,14,'Custa $'+cost.toLocaleString('pt-BR')+': sem dinheiro','#c0392b');
+ G.coins-=cost;INT.st='coming';INT.t=0;INT.load=load;INT.from='fornecedor';float(-8,14,'Pedido feito: -$'+cost.toLocaleString('pt-BR'));save()}
+// transporte de caixas (jogador e operários)
 function takeRaw(o,r,max){const c=o.carry;if(c.n>0&&!(c.t==='raw'&&c.k===r))return false;const n=Math.min(max-c.n,B.raw[r]);if(n<=0)return false;B.raw[r]-=n;c.t='raw';c.k=r;c.n+=n;return true}
-function putIn(o,i){const c=o.carry;if(c.t!=='raw'||c.k!==MACH[i].raw||c.n<=0)return false;B.inq[i]+=c.n;c.n=0;c.t='';c.k=-1;return true}
+function putIn(o,i){const c=o.carry,m=MACH[i];if(c.t!=='raw'||c.n<=0)return false;const j=m.rec.indexOf(c.k);if(j<0)return false;const room=QMAX-B.inq[i][j];const n=Math.min(room,c.n);if(n<=0)return false;B.inq[i][j]+=n;c.n-=n;if(!c.n){c.t='';c.k=-1}return true}
 function takeOut(o,i,max){const c=o.carry,k=MACH[i].out;if(c.n>0&&!(c.t==='out'&&c.k===k))return false;const n=Math.min(max-c.n,B.buf[i]);if(n<=0)return false;B.buf[i]-=n;c.t='out';c.k=k;c.n+=n;return true}
 function dropExp(o){const c=o.carry;if(c.t!=='out'||c.n<=0)return false;B.out[c.k]+=c.n;float(EXP.x+1.7,EXP.z+3,'+'+c.n+' '+OUT[c.k].n);c.n=0;c.t='';c.k=-1;save();return true}
+function ship(){if(OUTT.st!=='dock')return float(EXP.x+1.7,EXP.z+8,'O caminhão ainda está na estrada','#c0392b');if(!G.dep)G.dep=[];let sent=0;
+ OUT.forEach((o,k)=>{const mx=Math.round(o.md*[1,1.5,2][G.big||0]),room=Math.max(0,mx-(G.dep[o.mk]||0)),n=Math.min(B.out[k],room);B.out[k]-=n;G.dep[o.mk]=(G.dep[o.mk]||0)+n;sent+=n});
+ if(!sent)return float(EXP.x+1.7,EXP.z+8,'Nada pronto na expedição (ou mercado cheio)','#c0392b');OUTT.st='loading';OUTT.t=0;OUTT.n=sent;save()}
 function update(dt){T+=dt;frameN++;
- // máquinas produzem
- for(let i=0;i<B.mach;i++){if(B.inq[i]>0&&B.buf[i]<BUFMAX){B.mt[i]+=dt;if(B.mt[i]>=procT()){B.mt[i]=0;B.inq[i]--;B.buf[i]++}}else B.mt[i]=0}
+ // máquinas: 1 de cada insumo da receita = 1 produto
+ for(let i=0;i<B.mach;i++){const q=B.inq[i];if(q.every(v=>v>0)&&B.buf[i]<BUFMAX){B.mt[i]+=dt;if(B.mt[i]>=procT()){B.mt[i]=0;for(let j=0;j<q.length;j++)q[j]--;B.buf[i]++}}else B.mt[i]=0}
+ // caminhão grande de entrada
+ if(INT.st==='coming'){INT.t+=dt;if(INT.t>=2.5){INT.st='unload';INT.t=0}}
+ else if(INT.st==='unload'){INT.t+=dt;if(INT.t>=3.5){INT.load.forEach((n,r)=>B.raw[r]+=n);float(-11,6,'Insumos descarregados!');INT.st='leaving';INT.t=0;INT.load=null;save()}}
+ else if(INT.st==='leaving'){INT.t+=dt;if(INT.t>=2.5)INT.st='away'}
+ // caminhão de entrega ao mercado
+ if(OUTT.st==='loading'){OUTT.t+=dt;if(OUTT.t>=2.2){OUTT.st='going';OUTT.t=0}}
+ else if(OUTT.st==='going'){OUTT.t+=dt;if(OUTT.t>=2.5){OUTT.st='back';OUTT.t=0;float(EXP.x+1.7,EXP.z+8,'+'+OUTT.n+' produtos entregues no mercado!')}}
+ else if(OUTT.st==='back'){OUTT.t+=dt;if(OUTT.t>=2.5){OUTT.st='dock';OUTT.t=0}}
  // jogador
  let ix=0,iz=0;if(J.on){ix=J.dx/48;iz=J.dy/48}if(K['arrowleft']||K['a'])ix-=1;if(K['arrowright']||K['d'])ix+=1;if(K['arrowup']||K['w'])iz-=1;if(K['arrowdown']||K['s'])iz+=1;
  const l=Math.hypot(ix,iz);P.mv=l>.15;if(P.mv){const s=speed()*Math.min(1,l);P.x+=ix/l*s*dt;P.z+=iz/l*s*dt}
- P.x=Math.max(-10,Math.min(43,P.x));P.z=Math.max(.5,Math.min(16.5,P.z));
- for(let i=0;i<B.mach;i++){const r={x:MX(i)-1.6,z:4.5,w:3.2,h:3.6};if(inR(P,r)){P.z=P.z<6.3?4.5:8.1}}  // corpo da máquina bloqueia
- RAWZ.forEach((z,r)=>{if(inR(P,z)&&hold('raw'+r,dt,.25))takeRaw(P,r,capRaw())});
- for(let i=0;i<B.mach;i++){if(inR(P,MIN(i))&&P.carry.t==='raw'&&hold('in'+i,dt,.3)){if(putIn(P,i))float(MX(i),3,'+'+RAW[MACH[i].raw].n+' na '+MACH[i].n);else if(P.carry.k!==MACH[i].raw)float(MX(i),3,'Esta máquina usa '+RAW[MACH[i].raw].n,'#c0392b')}
-  if(inR(P,MOUTZ(i))&&hold('out'+i,dt,.25))takeOut(P,i,capRaw())}
+ P.x=Math.max(-13.5,Math.min(46,P.x));P.z=Math.max(.5,Math.min(17.5,P.z));
+ for(let i=0;i<B.mach;i++){const r={x:MX(i)-1.6,z:4.5,w:3.2,h:3.8};if(inR(P,r)){P.z=P.z<6.4?4.5:8.3}}
+ RAWZ.forEach((z,r)=>{if(inR(P,z)&&hold('raw'+r,dt,.25))takeRaw(P,r,capC())});
+ for(let i=0;i<B.mach;i++){if(inR(P,MIN(i))&&P.carry.t==='raw'&&hold('in'+i,dt,.3)){if(putIn(P,i))float(MX(i),3,'Insumo na '+MACH[i].n);else float(MX(i),3,MACH[i].n+' usa: '+MACH[i].rec.map(r=>RAW[r].n).join(' + '),'#c0392b')}
+  if(inR(P,MOUTZ(i))&&hold('out'+i,dt,.25))takeOut(P,i,capC())}
  if(inR(P,EXP)&&hold('exp',dt,.2))dropExp(P);
- // placas
  for(const p of PADS){if(!inR(P,p))continue;
-  if(p.max!=null){const lv=B[p.k]||0;if(lv>=p.max)continue;if(pay(B.padPaid,p.k,p.cost(lv),dt)){B.padPaid[p.k]=0;B[p.k]=lv+1;float(p.x+1.5,p.z,p.titles[lv]+'!');save()}}
-  else if(p.k==='supply'){if(hold('supply',dt,.7)){
-    const used=[...new Set(MACH.slice(0,B.mach).map(m=>m.raw))];
-    if(farmOwn()){const F=G.farm;let got=0;used.forEach(r=>{const n=Math.min((F.st&&F.st[r])||0,60);F.st[r]-=n;B.raw[r]+=n;got+=n});float(p.x+1.5,p.z,got?'+'+got+' insumos da fazenda':'A fazenda não tem esses insumos ainda',got?'#1d6b3a':'#c0392b')}
-    else{const cost=20*used.length*SUPPLY_UNIT;if(G.coins>=cost){G.coins-=cost;used.forEach(r=>B.raw[r]+=20);float(p.x+1.5,p.z,'+20 de cada insumo (-$'+cost+')')}else float(p.x+1.5,p.z,'Sem dinheiro','#c0392b')}save();truckGo()}}
-  else if(p.k==='ship'){if(hold('ship',dt,.7)){if(!G.dep)G.dep=[];let sent=0;OUT.forEach((o,k)=>{const mx=Math.round(o.md*[1,1.5,2][G.big||0]),room=Math.max(0,mx-(G.dep[o.mk]||0)),n=Math.min(B.out[k],room);B.out[k]-=n;G.dep[o.mk]=(G.dep[o.mk]||0)+n;sent+=n});
-    float(p.x+1.7,p.z,sent?'+'+sent+' produtos no mercado!':'Nada para enviar (ou mercado cheio)',sent?'#1d6b3a':'#c0392b');if(sent)truckOut(sent);save()}}}
- {const e=expPad();if(inR(P,e)){if(B.mach<MACH.length){const c=MACH[B.mach].cost;if(pay(B,'expPaid',c,dt)){B.expPaid=0;B.mach++;float(e.x+1.5,e.z,'Nova máquina: '+MACH[B.mach-1].n+'!');save()}}
-  else if(!farmOwn()){if(pay(B,'farmPaid',FARM_COST,dt)){B.farmPaid=0;if(!G.farm)G.farm={};G.farm.own=1;float(e.x+1.5,e.z,'Fazenda comprada!');save();document.getElementById('farmB').hidden=false}}
-  else if(hold('gofarm',dt,1))go('fazenda.html')}}
- // operários: levam insumo do recebimento para a máquina e o produto para a expedição
- while(OPS.length<(B.ops||0)){const k=OPS.length;OPS.push({x:-3+k,z:15,mv:false,carry:{t:'',k:-1,n:0},id:'op'+k,tgt:null,st:'idle',t:0})}
+  if(p.max!=null){const lv=B[p.k]||0;if(lv>=p.max)continue;if(pay(B.padPaid,p.k,p.cost(lv),dt)){B.padPaid[p.k]=0;B[p.k]=lv+1;float(p.x+1.6,p.z,p.titles[lv]+'!');save()}}
+  else if(p.k==='farm'){if(hold('farm',dt,.7)){if(farmOwn())orderFarm();else float(p.x+1.6,p.z,'Você ainda não tem fazenda','#c0392b')}}
+  else if(p.k==='supply'){if(hold('supply',dt,.7))orderSupply()}
+  else if(p.k==='ship'){if(hold('ship',dt,.7))ship()}}
+ {const e=expPad();if(inR(P,e)){if(B.mach<NM){const c=MACH[B.mach].cost;if(pay(B,'expPaid',c,dt)){B.expPaid=0;B.mach++;float(e.x+1.6,e.z,'Nova máquina: '+MACH[B.mach-1].n+'!');save()}}
+  else if(!farmOwn()){if(pay(B,'farmPaid',FARM_COST,dt)){B.farmPaid=0;if(!G.farm)G.farm={};G.farm.own=1;float(e.x+1.6,e.z,'Fazenda comprada!');save();document.getElementById('farmB').hidden=false}}}}
+ // operários
+ while(OPS.length<(B.ops||0)){const k=OPS.length;OPS.push({x:-4+k,z:12,mv:false,carry:{t:'',k:-1,n:0},id:'op'+k,tgt:null,t:0,path:null})}
  OPS.forEach((o,k)=>{
-  if(!o.tgt){const c=o.carry;
+  if(!o.tgt){const c=o.carry,ids=[...Array(B.mach).keys()];
    if(c.t==='out'&&c.n>0)o.tgt={x:EXP.x+1.7,z:EXP.z+3.5,a:'exp'};
-   else if(c.t==='raw'&&c.n>0){const i=[...Array(NM).keys()].find(i=>i<B.mach&&MACH[i].raw===c.k&&(i%Math.max(1,OPS.length)===k%Math.max(1,OPS.length)||true));o.tgt={x:MX(i),z:3.3,a:'in',i}}
-   else{const full=[...Array(NM).keys()].filter(i=>i<B.mach&&B.buf[i]>=4).sort((a,b)=>B.buf[b]-B.buf[a])[0];
-    if(full!=null)o.tgt={x:MX(full),z:9.3,a:'out',i:full};
-    else{const need=[...Array(NM).keys()].filter(i=>i<B.mach&&B.inq[i]<6&&B.raw[MACH[i].raw]>0).sort((a,b)=>B.inq[a]-B.inq[b]);const i=need[k%Math.max(1,need.length)];
-     if(i!=null){const r=MACH[i].raw;o.tgt={x:RAWZ[r].x+1.5,z:RAWZ[r].z+1.5,a:'raw',r,i}}else o.tgt={x:-2+k*1.2,z:15,a:'idle'}}}}
-  const t=o.tgt;if(!o.path){const side=z=>z<5?0:z>7.6?2:1,a=side(o.z),b=side(t.z);o.path=[];
-   if(a!==b&&(a!==1||b!==1)){const gaps=[...Array(NM+1).keys()].map(i=>MX(i)-2.5),gx=gaps.reduce((p,g)=>Math.abs(g-(o.x+t.x)/2)<Math.abs(p-(o.x+t.x)/2)?g:p,gaps[0]);o.path.push({x:gx,z:o.z},{x:gx,z:t.z})}o.path.push({x:t.x,z:t.z})}
-  const wp=o.path[0],dx=wp.x-o.x,dz=wp.z-o.z,d=Math.hypot(dx,dz),s=4.4*dt;
-  if(d>.15||o.path.length>1){if(d<=.15){o.path.shift();return}o.mv=true;o.x+=dx/d*Math.min(s,d);o.z+=dz/d*Math.min(s,d)}
-  else{o.mv=false;o.t+=dt;if(o.t>.5){o.t=0;if(t.a==='exp')dropExp(o);else if(t.a==='in')putIn(o,t.i);else if(t.a==='out')takeOut(o,t.i,8);else if(t.a==='raw')takeRaw(o,t.r,8);o.tgt=null;o.path=null}}});
+   else if(c.t==='raw'&&c.n>0){const i=ids.find(i=>MACH[i].rec.includes(c.k)&&B.inq[i][MACH[i].rec.indexOf(c.k)]<QMAX);if(i!=null)o.tgt={x:MX(i),z:3.2,a:'in',i};else{B.raw[c.k]+=c.n;c.n=0;c.t=''}}
+   else{const full=ids.filter(i=>B.buf[i]>=4).sort((a,b)=>B.buf[b]-B.buf[a])[0];
+    if(full!=null)o.tgt={x:MX(full),z:9.6,a:'out',i:full};
+    else{const needs=[];ids.forEach(i=>MACH[i].rec.forEach((r,j)=>{if(B.inq[i][j]<6&&B.raw[r]>0)needs.push({i,r,q:B.inq[i][j]})}));needs.sort((a,b)=>a.q-b.q);o.rr=(o.rr||0)+1;const lowQ=needs.length?needs[0].q:0,pool=needs.filter(n=>n.q<=lowQ+2);const nd=pool[(k+o.rr)%Math.max(1,pool.length)];
+     if(nd){o.tgt={x:RAWZ[nd.r].x+1.4,z:RAWZ[nd.r].z+1.4,a:'raw',r:nd.r}}else o.tgt={x:-3+k*1.2,z:12,a:'idle'}}}}
+  const t=o.tgt;if(!o.path){const side=z=>z<4.8?0:z>7.8?2:1,a=side(o.z),b=side(t.z);o.path=[];
+   if(a!==b){const gaps=[...Array(NM+1).keys()].map(i=>MX(i)-2.5),mid=(o.x+t.x)/2,gx=gaps.reduce((p,g)=>Math.abs(g-mid)<Math.abs(p-mid)?g:p,gaps[0]);o.path.push({x:gx,z:o.z},{x:gx,z:t.z})}o.path.push({x:t.x,z:t.z})}
+  const wp=o.path[0],dx=wp.x-o.x,dz=wp.z-o.z,d=Math.hypot(dx,dz),s=4.6*dt;
+  if(d>.15){o.mv=true;o.x+=dx/d*Math.min(s,d);o.z+=dz/d*Math.min(s,d);return}
+  if(o.path.length>1){o.path.shift();return}
+  o.mv=false;o.t+=dt;if(o.t>.45){o.t=0;if(t.a==='exp')dropExp(o);else if(t.a==='in')putIn(o,t.i);else if(t.a==='out')takeOut(o,t.i,8);else if(t.a==='raw')takeRaw(o,t.r,8);o.tgt=null;o.path=null}});
  // dica
  let h='';const c=P.carry;
- if(c.t==='raw')h='Leve o '+RAW[c.k].n.toLowerCase()+' até a entrada da máquina (lado de cima).';
+ if(c.t==='raw')h='Leve '+RAW[c.k].n.toLowerCase()+' até a entrada (lado de cima) da máquina que usa esse insumo.';
  else if(c.t==='out')h='Leve os produtos até a Expedição, à direita.';
- else if(B.raw.every(v=>!v)&&B.inq.every(v=>!v))h=farmOwn()?'Pegue insumos da fazenda: pise em "Receber da fazenda".':'Compre insumos: pise em "Comprar insumos".';
+ else if(INT.st!=='away')h='O caminhão está descarregando os insumos no recebimento.';
+ else if(B.raw.every(v=>!v)&&B.inq.every(q=>q.every(v=>!v)))h=farmOwn()?'Peça insumos: "Pedir da fazenda" e "Comprar do fornecedor" (açúcar, chocolate, xarope, limpeza).':'Peça insumos: pise em "Comprar do fornecedor".';
  else if(B.buf.some((v,i)=>i<B.mach&&v>0))h='Produto pronto! Pegue na saída da máquina (lado de baixo).';
- else if(B.out.some(v=>v>0))h='Pise em "Enviar ao mercado" para abastecer o estoque do mercado.';
- else h='Pegue o insumo no recebimento, à esquerda, e coloque na máquina certa.';
+ else if(B.out.some(v=>v>0))h='Pise em "Enviar ao mercado": o caminhão leva tudo para o estoque do mercado.';
+ else h='Pegue um insumo nos paletes, à esquerda, e coloque na máquina certa.';
  if(h!==hintText){hintText=h;document.getElementById('hintT').textContent=h}
  fl.forEach(f=>{f.t-=dt;f.h+=dt*.9});fl=fl.filter(f=>f.t>0);
  saveT+=dt;if(saveT>4){saveT=0;save()}
@@ -204,19 +242,71 @@ function start3D(){
  const FONT=s=>`700 ${s}px Fredoka, system-ui, sans-serif`;
  function plane(w,h,tex,y){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex.t,transparent:true,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.y=y||.03;m.renderOrder=2;return m}
  function sprite(tex,w,h){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex.t,depthWrite:false,toneMapped:false}));s.scale.set(w,h,1);s.renderOrder=5;return s}
+ // ---------- caminhão baú detalhado (frente para +x) ----------
+ function makeBoxTruck(o){o=o||{};const g=new THREE.Group(),L=o.len||5.6,cab=o.cab||'#e8453c',body=o.body||'#f7f7f2',stripe=o.stripe||'#1fb37c',brand=o.brand||'MEU MERCADO';
+  const MS=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.5:r,metalness:m||0});
+  const add=(geo,mat,x,y,z,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;m.castShadow=true;g.add(m);return m};
+  const B3=(w,h,d)=>new THREE.BoxGeometry(w,h,d),C3=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||16);
+  const dark=MS('#2a2d33',.7),chrome=MS('#c9cdd3',.25,.8),glass=new THREE.MeshStandardMaterial({color:'#7fb6d6',roughness:.08,metalness:.3}),tire=MS('#1b1c20',.9);
+  // chassi
+  add(B3(L+2.6,.22,1.5),dark,L/2+.9,.62,0);
+  // baú
+  add(B3(L,2.3,2.3),MS(body,.55),L/2,1.95,0);
+  add(B3(L+.02,.16,2.32),MS(stripe,.5),L/2,1.05,0);add(B3(L+.02,.1,2.32),MS(cab,.5),L/2,1.2,0);
+  add(B3(L+.04,.06,2.36),MS('#d8dade',.4),L/2,3.12,0);
+  for(let x=.6;x<L;x+=.9){add(B3(.04,2.2,2.33),MS('#e6e7ea',.5),x,1.97,0)}
+  // portas traseiras
+  add(B3(.05,2.2,2.24),MS('#e9eaee',.45),-.03,1.95,0);add(B3(.06,2.1,.04),dark,-.06,1.95,0);
+  for(const z of[-.35,.35])add(B3(.08,.5,.06),chrome,-.08,1.8,z);
+  // logotipo dos dois lados
+  {const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle=stripe;x.beginPath();x.roundRect?x.roundRect(4,8,504,112,40):x.rect(4,8,504,112);x.fill();
+   x.font='700 64px Fredoka, system-ui, sans-serif';x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(brand,256,68);
+   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const mat=new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false});
+   for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(L*.78,L*.78/4),mat);p.position.set(L/2,2.15,s*1.162);if(s<0)p.rotation.y=Math.PI;g.add(p)}}
+  // cabine
+  const cx=L+1.25;add(B3(1.9,1.9,2.2),MS(cab,.4),cx,1.55,0);
+  add(B3(.5,.9,2.2),MS(cab,.4),cx+1.0,1.0,0);                       // capô curto
+  const ws=add(B3(.06,.85,1.9),glass,cx+.97,2.0,0);ws.rotation.z=-.18;  // para-brisa inclinado
+  for(const s of[-1,1]){add(B3(1,.7,.04),glass,cx+.15,2.05,s*1.105)} // janelas laterais
+  add(B3(1.9,.5,2.24),MS(cab,.4),cx-.05,2.65,0);add(B3(.9,.35,2.1),MS(body,.5),cx-.4,3.0,0); // teto e defletor
+  add(B3(.08,.5,1.5),dark,cx+1.27,1.0,0);for(let y=.82;y<=1.2;y+=.12)add(B3(.09,.04,1.4),chrome,cx+1.29,y,0); // grade
+  add(B3(.25,.22,2.3),MS('#3a3d44',.6),cx+1.3,.62,0);                  // para-choque
+  for(const s of[-1,1]){const hl=add(B3(.06,.18,.34),new THREE.MeshBasicMaterial({color:'#fff7c8'}),cx+1.28,1.0,s*.88);hl.castShadow=false;
+   add(B3(.06,.1,.2),new THREE.MeshBasicMaterial({color:'#f5a623'}),cx+1.28,1.22,s*.95);
+   add(C3(.02,.02,.5,6),dark,cx+.8,2.1,s*1.25,0,Math.PI/2);add(B3(.08,.35,.18),dark,cx+.85,2.05,s*1.38)} // espelhos
+  for(const s of[-1,1])add(B3(.06,.1,.3),new THREE.MeshBasicMaterial({color:'#d0302a'}),-.06,.95,s*.95); // lanternas
+  add(C3(.25,.25,.9,14),chrome,L+.3,.7,-.95,0,Math.PI/2);              // tanque
+  // rodas (traseiras duplas)
+  const wheels=[];const wheel=(x,z,dual)=>{const w=new THREE.Group();w.position.set(x,.48,z);
+   const t1=new THREE.Mesh(C3(.48,.48,dual?.5:.32,22),tire);t1.rotation.x=Math.PI/2;t1.castShadow=true;w.add(t1);
+   const rim=new THREE.Mesh(C3(.26,.26,(dual?.5:.32)+.02,12),chrome);rim.rotation.x=Math.PI/2;w.add(rim);
+   const hub=new THREE.Mesh(C3(.09,.09,(dual?.5:.32)+.05,8),dark);hub.rotation.x=Math.PI/2;w.add(hub);g.add(w);wheels.push(w)};
+  for(const s of[-1,1]){wheel(.9,s*1.0,1);wheel(2.1,s*1.0,1);wheel(cx+.55,s*1.02,0);add(B3(.04,.4,.3),dark,2.75,.45,s*1.0)}
+  g.userData.wheels=wheels;g.userData.spin=d=>wheels.forEach(w=>w.rotation.z-=d);
+  return g}
+ function makeForklift(){const g=new THREE.Group(),MS=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.5:r,metalness:m||0});
+  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+  add(new THREE.BoxGeometry(1.2,.6,.9),MS('#f2b01e'),0,.5,0);add(new THREE.BoxGeometry(.5,.5,.8),MS('#2a2d33'),-.4,.95,0);
+  for(const z of[-.38,.38])add(new THREE.BoxGeometry(.06,1.6,.06),MS('#2a2d33'),-.05,1.1,z);add(new THREE.BoxGeometry(.06,.06,.8),MS('#2a2d33'),-.05,1.9,0);
+  for(const z of[-.2,.2])add(new THREE.BoxGeometry(.8,.05,.1),MS('#9aa0a8',.3,.6),.45,.2,z);
+  for(const x of[-.4,.4])for(const z of[-.45,.45]){const w=add(new THREE.CylinderGeometry(.2,.2,.18,12),MS('#1b1c20',.9),x,.2,z);w.rotation.x=Math.PI/2}
+  const load=new THREE.Group();load.position.set(.5,.3,0);g.add(load);g.userData.load=load;return g}
  function label(txt,bg,fg,w,h){const T=ctex(512,128),x=T.x;x.fillStyle=bg;rrect(x,6,6,500,116,40);x.fill();x.font=FONT(52);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';x.fillText(txt,256,68);T.t.needsUpdate=true;return sprite(T,w,h)}
  // piso industrial
- const fT=ctex(256,256);{const x=fT.x;for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#c9ccd0':'#c2c5ca';x.fillRect(i*64,j*64,64,64)}x.strokeStyle='rgba(120,125,130,.4)';x.lineWidth=2;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*64,0);x.lineTo(i*64,256);x.moveTo(0,i*64);x.lineTo(256,i*64);x.stroke()}fT.t.needsUpdate=true;fT.t.wrapS=fT.t.wrapT=THREE.RepeatWrapping;fT.t.repeat.set(13,5)}
- const fl0=new THREE.Mesh(new THREE.PlaneGeometry(56,18),new THREE.MeshStandardMaterial({map:fT.t,roughness:.8}));fl0.rotation.x=-Math.PI/2;fl0.position.set(17,0,8.5);fl0.receiveShadow=true;scene.add(fl0);
+ const fT=ctex(256,256);{const x=fT.x;for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#c9ccd0':'#c2c5ca';x.fillRect(i*64,j*64,64,64)}x.strokeStyle='rgba(120,125,130,.4)';x.lineWidth=2;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*64,0);x.lineTo(i*64,256);x.moveTo(0,i*64);x.lineTo(256,i*64);x.stroke()}fT.t.needsUpdate=true;fT.t.wrapS=fT.t.wrapT=THREE.RepeatWrapping;fT.t.repeat.set(15,5)}
+ const fl0=new THREE.Mesh(new THREE.PlaneGeometry(62,19),new THREE.MeshStandardMaterial({map:fT.t,roughness:.8}));fl0.rotation.x=-Math.PI/2;fl0.position.set(16.5,0,9);fl0.receiveShadow=true;scene.add(fl0);
  const g0=mesh(new THREE.PlaneGeometry(200,200),'#8fa86a',0,-.02,8,{recv:true,noCast:true});g0.rotation.x=-Math.PI/2;scene.add(g0);
  // paredes
- const wallM=M('#e8e2d6');scene.add(mesh(box(52,3,.3),wallM,15,1.5,-.5));scene.add(mesh(box(.3,3,18),wallM,-11,1.5,8.5));
- scene.add(mesh(box(52,.4,.35),'#2f9e5b',15,3.1,-.5));
+ const wallM=M('#e8e2d6');scene.add(mesh(box(62,3,.3),wallM,16.5,1.5,-.5));scene.add(mesh(box(62,.4,.35),'#2f9e5b',16.5,3.1,-.5));
+ // pátios de caminhão (asfalto) dos dois lados
+ {const a=mesh(new THREE.PlaneGeometry(10,19),'#3d4148',-19.5,.005,9,{recv:true,noCast:true});a.rotation.x=-Math.PI/2;scene.add(a);const b=mesh(new THREE.PlaneGeometry(14,19),'#3d4148',54,.005,9,{recv:true,noCast:true});b.rotation.x=-Math.PI/2;scene.add(b);
+  for(let z=1;z<18;z+=3){scene.add(mesh(box(1.2,.01,.15),'#f2f2f2',-19.5,.01,z,{noCast:true}));scene.add(mesh(box(1.2,.01,.15),'#f2f2f2',54,.01,z,{noCast:true}))}
+  const d1=label('RECEBIMENTO','#2f9e5b','#fff',4,1);d1.position.set(-14,3.6,8);scene.add(d1);const d2=label('EXPEDIÇÃO','#2f7fd1','#fff',4,1);d2.position.set(EXP.x+1.7,3.6,6.5);scene.add(d2)}
  // faixas amarelas de segurança
- for(let i=0;i<=NM;i++){const s=mesh(box(.12,.01,13),'#f2c230',MX(i)-2.5,.012,8.5,{noCast:true});scene.add(s)}
+ for(let i=0;i<=NM;i++){const s=mesh(box(.12,.01,13),'#f2c230',MX(i)-2.5,.012,7.5,{noCast:true});scene.add(s)}
  // recebimento: paletes
- const rawGrp=RAWZ.map((z,r)=>{const g=new THREE.Group();g.position.set(z.x+1.4,0,z.z+1.3);g.add(mesh(box(2.4,.18,2.2),'#a87b4f',0,.09,0));const pile=new THREE.Group();g.add(pile);scene.add(g);
-  const lb=label(RAW[r].n,'rgba(255,255,255,.92)','#173a2c',2,.5);lb.position.set(z.x+1.4,2.2,z.z+1.3);scene.add(lb);return{g,pile,key:''}});
+ const rawGrp=RAWZ.map((z,r)=>{const g=new THREE.Group();g.position.set(z.x+1.4,0,z.z+1.4);g.add(mesh(box(2.5,.18,2.5),'#a87b4f',0,.09,0));const pile=new THREE.Group();g.add(pile);scene.add(g);
+  const lb=label(RAW[r].n,'rgba(255,255,255,.92)','#173a2c',2.4,.55);lb.position.set(z.x+1.4,2.3,z.z+1.4);scene.add(lb);return{g,pile,key:''}});
  // máquinas
  const machV=MACH.map((m,i)=>{const g=new THREE.Group();g.position.set(MX(i),0,6.3);
   g.add(mesh(box(3,1.8,3.2),'#6f7a85',0,.9,0));g.add(mesh(box(3.1,.25,3.3),m.col,0,1.9,0));
@@ -232,7 +322,10 @@ function start3D(){
  const expT=ctex(256,512),expM=plane(EXP.w,EXP.h,expT);expM.position.set(EXP.x+EXP.w/2,.03,EXP.z+EXP.h/2);scene.add(expM);
  {const x=expT.x;x.fillStyle='rgba(255,255,255,.6)';rrect(x,8,8,240,496,26);x.fill();x.setLineDash([16,10]);x.strokeStyle='#2f7fd1';x.lineWidth=8;rrect(x,18,18,220,476,20);x.stroke();x.save();x.translate(128,256);x.rotate(-Math.PI/2);x.font=FONT(46);x.fillStyle='#1d4f8a';x.textAlign='center';x.textBaseline='middle';x.fillText('EXPEDIÇÃO',0,0);x.restore();expT.t.needsUpdate=true}
  const expPile=new THREE.Group();expPile.position.set(EXP.x+EXP.w/2+2.2,0,EXP.z+EXP.h/2);scene.add(expPile);
- const truck=new THREE.Group();truck.add(mesh(box(2.4,1.6,4.2),'#f4efe6',0,1.2,0));truck.add(mesh(box(2.4,1.2,1.4),'#2f9e5b',0,1,2.7));[[-1.2,-1.3],[1.2,-1.3],[-1.2,2.6],[1.2,2.6]].forEach(([x,z])=>{const w=mesh(cyl(.4,.4,.3),'#222',x,.4,z);w.rotation.z=Math.PI/2;truck.add(w)});truck.position.set(45,0,7);scene.add(truck);TRK=truck;
+ const tIn=makeBoxTruck({len:7,cab:'#2f7d3a',body:'#f2efe6',stripe:'#2f9e5b',brand:'FAZENDA'});tIn.rotation.y=Math.PI/2;scene.add(tIn);TRKIN=tIn;
+ const tIn2=makeBoxTruck({len:7,cab:'#2f5fa8',body:'#f2efe6',stripe:'#2f5fa8',brand:'FORNECEDOR'});tIn2.rotation.y=Math.PI/2;scene.add(tIn2);
+ const tOut=makeBoxTruck({len:5,cab:'#e8453c',body:'#f7f7f2',stripe:'#1fb37c',brand:'MEU MERCADO'});tOut.rotation.y=-Math.PI/2;scene.add(tOut);TRK=tOut;
+ const fork=makeForklift();scene.add(fork);const fork2=makeForklift();scene.add(fork2);
  // placas
  function padMesh(w,h){const cw=Math.round(256*Math.max(1,w/2.8)),T=ctex(cw,Math.round(cw*h/w)),m=plane(w,h,T);scene.add(m);return{T,m}}
  function drawPad(pd,title,price,f,state){const key=title+'|'+price+'|'+(f*50|0)+'|'+state;if(pd.T.key===key)return;pd.T.key=key;const x=pd.T.x,w=pd.T.c.width,h=pd.T.c.height;x.clearRect(0,0,w,h);
@@ -269,23 +362,34 @@ function start3D(){
   camT.x+=(P.x-camT.x)*Math.min(1,dt*5);camT.z+=(P.z-camT.z)*Math.min(1,dt*5);
   camera.position.set(camT.x,23.5,camT.z+16.8);camera.lookAt(camT.x,0,camT.z+.6);sun.position.set(camT.x-7,18,camT.z+8);sun.target.position.set(camT.x,0,camT.z);
   RAWZ.forEach((z,r)=>fillPile(rawGrp[r].pile,B.raw[r],RAW[r].col,36,4));
-  machV.forEach((v,i)=>{const on=i<B.mach;v.g.visible=on;if(!on)return;const run=B.inq[i]>0&&B.buf[i]<BUFMAX;v.lamp.material.color.set(run?'#2fd06b':'#e8453c');v.g.children[0].position.y=.9+(run?Math.sin(T*30)*.02:0);
-   fillPile(v.inPile,B.inq[i],RAW[MACH[i].raw].col,12,3);fillPile(v.outPile,B.buf[i],MACH[i].col,12,3);
-   const k=B.inq[i]+'|'+B.buf[i];if(v.st.key!==k){v.st.key=k;const x=v.st.x;x.clearRect(0,0,512,96);x.fillStyle='rgba(23,58,44,.85)';rrect(x,6,6,500,84,40);x.fill();x.font=FONT(36);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText('Fila '+B.inq[i]+'  ·  Pronto '+B.buf[i],256,50);v.st.t.needsUpdate=true}});
+  machV.forEach((v,i)=>{const on=i<B.mach;v.g.visible=on;if(!on)return;const run=B.inq[i].every(v=>v>0)&&B.buf[i]<BUFMAX;v.lamp.material.color.set(run?'#2fd06b':'#e8453c');v.g.children[0].position.y=.9+(run?Math.sin(T*30)*.02:0);
+   fillPile(v.inPile,B.inq[i].reduce((a,b)=>a+b,0),RAW[MACH[i].rec[0]].col,12,3);fillPile(v.outPile,B.buf[i],MACH[i].col,12,3);
+   const k=B.inq[i].join(',')+'|'+B.buf[i];if(v.st.key!==k){v.st.key=k;const x=v.st.x;x.clearRect(0,0,512,96);x.fillStyle='rgba(23,58,44,.85)';rrect(x,6,6,500,84,40);x.fill();x.font=FONT(28);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(MACH[i].rec.map((r,j)=>RAW[r].n.split(' ')[0]+' '+B.inq[i][j]).join(' · ')+(MACH[i].agua?' · água':'')+'  →  '+B.buf[i],256,50);v.st.t.needsUpdate=true}});
   fillPile(expPile,B.out.reduce((a,b)=>a+b,0),'#c98a4a',36,4);
-  if(TRK){if(trkT>0){trkT-=dt;const t=6-trkT;const off=t<2.5?t/2.5*25:t<3.5?25:(6-t)/2.5*25;TRK.position.x=45+off}else TRK.position.x=45;
-   TRK.children.forEach(w=>{if(w.geometry&&w.geometry.type==='CylinderGeometry')w.rotation.x+=trkT>0?dt*8:0})}
+  // caminhão grande de entrada: chega de baixo, encosta na doca e a empilhadeira leva os paletes
+  {const cur=INT.from==='fornecedor'?tIn2:tIn,oth=cur===tIn?tIn2:tIn;oth.visible=false;cur.visible=INT.st!=='away';
+   const dockZ=6.5,farZ=40;let z=dockZ;if(INT.st==='coming')z=farZ-(farZ-dockZ)*Math.min(1,INT.t/2.5);else if(INT.st==='leaving')z=dockZ+(farZ-dockZ)*Math.min(1,INT.t/2.5);
+   cur.position.set(-19.5,0,z-4.5);if(INT.st==='coming'||INT.st==='leaving')cur.userData.spin(dt*6);
+   const u=INT.st==='unload'?INT.t/3.5:0,ph=(u*3)%1,goingIn=ph<.5;fork.visible=INT.st==='unload';
+   if(fork.visible){const fx=goingIn?-17+ph*2*6:-11-(ph-.5)*2*6;fork.position.set(fx,0,7+Math.sin(u*9)*1.2);fork.rotation.y=goingIn?0:Math.PI;
+    const ld=fork.userData.load;if(goingIn&&!ld.children.length)ld.add(mesh(box(.9,.5,.9),'#c98a4a',0,.3,0));if(!goingIn&&ld.children.length)ld.remove(ld.children[0])}}
+  // caminhão de entrega: encosta na expedição, a empilhadeira carrega e ele sai para o mercado
+  {const dockX=EXP.x+7.5;let x=dockX;if(OUTT.st==='going')x=dockX+40*Math.min(1,OUTT.t/2.5);else if(OUTT.st==='back')x=dockX+40*(1-Math.min(1,OUTT.t/2.5));
+   tOut.position.set(x,0,6.5-1.1);tOut.visible=x<dockX+38;if(OUTT.st==='going'||OUTT.st==='back')tOut.userData.spin(dt*6);
+   fork2.visible=OUTT.st==='loading';if(fork2.visible){const ph=(OUTT.t/2.2*2)%1,go=ph<.5;fork2.position.set(EXP.x+1.7+(go?ph*2:2-(ph-.5)*2)*3.2,0,7.5);fork2.rotation.y=go?0:Math.PI;
+    const ld=fork2.userData.load;if(go&&!ld.children.length)ld.add(mesh(box(.9,.5,.9),'#c98a4a',0,.3,0));if(!go&&ld.children.length)ld.remove(ld.children[0])}}
   PADS.forEach((p,k)=>{const pd=padsM[k];if(p.max!=null){const lv=B[p.k]||0;if(lv>=p.max)drawPad(pd,p.label,'',0,'done');else{const c=p.cost(lv);drawPad(pd,p.titles[lv]||p.label,'$'+Math.ceil(c-(B.padPaid[p.k]||0)).toLocaleString('pt-BR'),(B.padPaid[p.k]||0)/c,'')}}
-   else if(p.k==='supply')drawPad(pd,farmOwn()?'Receber da fazenda':'Comprar insumos',farmOwn()?'Grátis':'$'+SUPPLY_COST+' (20+20)',0,'act');else drawPad(pd,p.label,B.out.reduce((a,b)=>a+b,0)+' prontos',0,'act')});
+   else if(p.k==='farm')drawPad(pd,'Pedir da fazenda',farmOwn()?(INT.st==='away'?'Grátis':'A caminho...'):'Sem fazenda',0,'act');
+   else if(p.k==='supply')drawPad(pd,'Comprar do fornecedor',INT.st==='away'?'Açúcar, xarope...':'A caminho...',0,'act');else drawPad(pd,p.label,OUTT.st==='dock'?B.out.reduce((a,b)=>a+b,0)+' prontos':'Na estrada...',0,'act')});
   {const e=expPad();lockM.position.set(e.x+e.w/2,.03,e.z+e.h/2);let t,pr,f=0;
    if(B.mach<MACH.length){const c=MACH[B.mach].cost;t='Nova: '+MACH[B.mach].n;pr='$'+Math.ceil(c-(B.expPaid||0)).toLocaleString('pt-BR');f=(B.expPaid||0)/c}
    else if(!farmOwn()){t='Comprar fazenda';pr='$'+Math.ceil(FARM_COST-(B.farmPaid||0)).toLocaleString('pt-BR');f=(B.farmPaid||0)/FARM_COST}
-   else{t='Ir à fazenda';pr='🌾';f=0}
+   else{t='Fábrica completa';pr='✔';f=0}
    drawPad({T:lockT},t,pr,f,'')}
   chars.forEach(S=>S.seen=false);syncChar(P,'me',dt);OPS.forEach(o=>syncChar(o,'op',dt));chars.forEach((S,id)=>{if(!S.seen){scene.remove(S.g);chars.delete(id)}});
   renderer.render(scene,camera);
   document.getElementById('coins').textContent=Math.floor(G.coins).toLocaleString('pt-BR');
-  document.getElementById('stockT').textContent='Insumos: '+RAW.map((r,i)=>B.raw[i]+' '+r.n.toLowerCase()).join(' · ');
+  document.getElementById('stockT').textContent='Insumos: '+RAW.map((r,i)=>B.raw[i]?B.raw[i]+' '+r.n.toLowerCase():'').filter(Boolean).join(' · ')||'Insumos: nenhum';
   document.getElementById('drop').style.display=P.carry.n>0?'block':'none';
   const W2=game.clientWidth,H2=game.clientHeight,seen=new Set();
   fl.forEach(f=>{let el=flEls.get(f);if(!el){el=document.createElement('div');el.className='fl';el.textContent=f.s;el.style.color=f.c;flBox.appendChild(el);flEls.set(f,el)}seen.add(f);
