@@ -21,7 +21,7 @@ body{background:#3f4a52;color:#173a2c;font:16px/1.4 Fredoka,system-ui,sans-serif
 .sp{flex:1}
 .hb{pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#fff;color:#173a2c;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer}
 #drop{position:absolute;right:12px;bottom:118px;z-index:20;display:none;pointer-events:auto;font:700 17px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 20px;min-height:50px;background:#e8453c;color:#fff;box-shadow:0 4px 12px #0005;cursor:pointer}
-#hint{position:absolute;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 52px);margin:0;display:flex;justify-content:center;pointer-events:none}
+#hint{position:absolute;left:12px;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 104px);margin:0;display:flex;justify-content:center;pointer-events:none}
 #hint span{background:rgba(23,58,44,.86);color:#fff;border-radius:14px;padding:8px 14px;font-size:15px;font-weight:600;max-width:520px;text-align:center;box-shadow:0 3px 0 rgba(0,0,0,.2)}
 .fl{position:absolute;transform:translate(-50%,-50%);font-weight:700;font-size:18px;white-space:nowrap;pointer-events:none;-webkit-text-stroke:4px #fff;paint-order:stroke fill}
 .joy{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(255,255,255,.28);border:2px solid rgba(255,255,255,.75);display:none;pointer-events:none}
@@ -106,7 +106,8 @@ const PADS=[
  {k:'ger',x:15.8,z:14.8,w:3.4,h:2.6,label:'Gerente do CD',titles:['Gerente do CD'],max:1,cost:()=>80000},
  {k:'cash',x:20.2,z:14.8,w:3.4,h:2.6,label:'Lucro das filiais'},
  {k:'ship',x:28.4,z:12.2,w:3.4,h:2.6,label:'Enviar às filiais'}];
-const INT={st:'away',t:0,cost:0},OUTT={st:'dock',t:0,n:0};
+const INT={st:'away',t:0,cost:0,bay:1},OUTT={st:'dock',t:0,n:0,bay:1};
+const BAYZ=[3,7,11,15],T_IN=6.4,T_UNL=3.6,T_LV=4.5,T_GO=4.5,T_BK=6.4;
 let P={x:16,z:15,mv:false,carry:{t:'',k:-1,n:0},id:'me'},WK=[],fl=[],T=0,saveT=0,padHold={k:'',t:0,f:-1},frameN=0,hintText='',autoT=0,gerT=0,cashT=0;
 const speed=()=>7*[1,1.3,1.6][G.tenis||0]*(((G.rocketUntil||0)>Date.now())?1.6:1);
 function float(x,z,s,c){fl.push({x,z,s,c:c||'#1d6b3a',t:1.6,h:2})}
@@ -121,7 +122,7 @@ const mktRoom=k=>B.fil.reduce((s,f)=>s+(f.lv?Math.max(0,FMAX[f.lv]-f.st[k]):0),0
 const filN=()=>B.fil.filter(f=>f.lv>0).length;
 function order(){if(INT.st!=='away')return float(2.5,14,'A carreta já está a caminho','#c0392b');const c=contCost();
  if(B.dock.reduce((a,b)=>a+b,0)>CONT*NI)return float(2.5,14,'A doca ainda está cheia: guarde as caixas','#c0392b');
- if(G.coins<c)return float(2.5,14,'Custa $'+c.toLocaleString('pt-BR')+': sem dinheiro','#c0392b');G.coins-=c;INT.st='coming';INT.t=0;float(2.5,14,'Carreta pedida: -$'+c.toLocaleString('pt-BR'));save()}
+ if(G.coins<c)return float(2.5,14,'Custa $'+c.toLocaleString('pt-BR')+': sem dinheiro','#c0392b');G.coins-=c;INT.st='coming';INT.t=0;INT.bay=(INT.bay+1)%4;float(2.5,14,'Carreta pedida: -$'+c.toLocaleString('pt-BR'));save()}
 function ship(){if(OUTT.st!=='dock')return float(30,12,'O caminhão ainda está na estrada','#c0392b');if(!filN())return float(30,12,'Abra uma filial primeiro (botão Filiais)','#c0392b');let sent=0;
  RAW.forEach((r,k)=>{let left=B.exp[k];const fs=B.fil.filter(f=>f.lv>0);while(left>0){const f=fs.filter(f=>f.st[k]<FMAX[f.lv]).sort((a,b)=>a.st[k]/FMAX[a.lv]-b.st[k]/FMAX[b.lv])[0];if(!f)break;f.st[k]++;left--;sent++}B.exp[k]=left});
  if(!sent)return float(30,12,'Nada na expedição (ou as filiais estão cheias)','#c0392b');OUTT.st='loading';OUTT.t=0;OUTT.n=sent;save();return true}
@@ -143,13 +144,13 @@ function walk(o,sp,dt){if(!o.path||!o.path.length){o.mv=false;return true}const 
  if(d<.06){o.path.shift();return walk(o,sp,dt*0)}const s=Math.min(d,sp*dt);o.x+=dx/d*s;o.z+=dz/d*s;o.mv=true;return false}
 function update(dt){T+=dt;frameN++;
  // container
- if(INT.st==='coming'){INT.t+=dt;if(INT.t>=2.8){INT.st='unload';INT.t=0}}
- else if(INT.st==='unload'){INT.t+=dt;if(INT.t>=3.5){for(let k=0;k<NI;k++)B.dock[k]+=CONT;float(3,7,'Carreta descarregada!');INT.st='leaving';INT.t=0;save()}}
- else if(INT.st==='leaving'){INT.t+=dt;if(INT.t>=2.8)INT.st='away'}
+ if(INT.st==='coming'){INT.t+=dt;if(INT.t>=T_IN){INT.st='unload';INT.t=0}}
+ else if(INT.st==='unload'){INT.t+=dt;if(INT.t>=T_UNL){for(let k=0;k<NI;k++)B.dock[k]+=CONT;float(3,7,'Carreta descarregada!');INT.st='leaving';INT.t=0;save()}}
+ else if(INT.st==='leaving'){INT.t+=dt;if(INT.t>=T_LV)INT.st='away'}
  // caminhão ao mercado
  if(OUTT.st==='loading'){OUTT.t+=dt;if(OUTT.t>=2.2){OUTT.st='going';OUTT.t=0}}
- else if(OUTT.st==='going'){OUTT.t+=dt;if(OUTT.t>=2.5){OUTT.st='back';OUTT.t=0;float(30,12,'+'+OUTT.n+' caixas entregues nas filiais!')}}
- else if(OUTT.st==='back'){OUTT.t+=dt;if(OUTT.t>=2.5){OUTT.st='dock';OUTT.t=0}}
+ else if(OUTT.st==='going'){OUTT.t+=dt;if(OUTT.t>=T_GO){OUTT.st='back';OUTT.t=0;OUTT.bay=(OUTT.bay+1)%4;float(30,12,'+'+OUTT.n+' caixas entregues nas filiais!')}}
+ else if(OUTT.st==='back'){OUTT.t+=dt;if(OUTT.t>=T_BK){OUTT.st='dock';OUTT.t=0}}
  // filiais vendem sozinhas
  B.fil.forEach(f=>{if(!f.lv)return;f.acc+=dt*FRATE[f.lv]/60;while(f.acc>=1){let k=-1,m=0;f.st.forEach((v,i)=>{if(v>m){m=v;k=i}});if(k<0){f.acc=Math.min(f.acc,1);break}f.st[k]--;B.cash+=RAW[k].v;f.acc-=1}});
  if(B.ger&&B.cash>=1){cashT+=dt;if(cashT>6){cashT=0;collect()}}
@@ -293,10 +294,32 @@ function start3D(){
  // piso e paredes
  const fT=ctex(256,256);{const x=fT.x;for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#d3d0c8':'#cbc8bf';x.fillRect(i*64,j*64,64,64)}fT.t.wrapS=fT.t.wrapT=THREE.RepeatWrapping;fT.t.repeat.set(9,5);fT.t.needsUpdate=true}
  const fl0=new THREE.Mesh(new THREE.PlaneGeometry(35,19),new THREE.MeshStandardMaterial({map:fT.t,roughness:.8}));fl0.rotation.x=-Math.PI/2;fl0.position.set(16.5,0,9);fl0.receiveShadow=true;scene.add(fl0);
- const g0=mesh(new THREE.PlaneGeometry(200,200),'#8fa86a',0,-.02,8,{recv:true,noCast:true});g0.rotation.x=-Math.PI/2;scene.add(g0);
+ const YL=[-33.0,-1.0],YR=[34.0,66.0],YD=-.9;
+ for(const [x0,x1] of[[-150,YL[0]],[YL[1],YR[0]],[YR[1],150]]){const g0=mesh(new THREE.PlaneGeometry(x1-x0,240),'#8fa86a',(x0+x1)/2,-.02,8,{recv:true,noCast:true});g0.rotation.x=-Math.PI/2;scene.add(g0)}
  scene.add(mesh(box(35,3.4,.3),M('#d9d2c2'),16.5,1.7,-.5));scene.add(mesh(box(35,.4,.35),'#c0392b',16.5,3.5,-.5));
- {const a=mesh(new THREE.PlaneGeometry(12,19),'#3d4148',-7,.005,9,{recv:true,noCast:true});a.rotation.x=-Math.PI/2;scene.add(a);const b=mesh(new THREE.PlaneGeometry(14,19),'#3d4148',41,.005,9,{recv:true,noCast:true});b.rotation.x=-Math.PI/2;scene.add(b);
-  const d1=label('DOCA · CARRETAS','#c0392b','#fff',4.4,1);d1.position.set(3.3,3.8,4);scene.add(d1);const d2=label('EXPEDIÇÃO','#2f7fd1','#fff',4,1);d2.position.set(30,3.8,4);scene.add(d2);
+ const doorsL=[],doorsR=[];{
+  {const asp=new THREE.MeshStandardMaterial({color:'#3d4148',roughness:.9}),conc=M('#bfbab0'),dark=M('#24262b'),yel=M('#f2c230');
+   for(const [x0,x1,lane] of[[YL[0],YL[1],YL[0]+9],[YR[0],YR[1],YR[1]-9]]){const a=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,240),asp);a.rotation.x=-Math.PI/2;a.position.set((x0+x1)/2,YD,8);a.receiveShadow=true;scene.add(a);
+    for(const x of[x0,x1])scene.add(mesh(box(.4,-YD+.02,240),conc,x+(x===x0?-.2:.2),YD/2,8,{recv:true}));
+    for(let z=-110;z<120;z+=4)scene.add(mesh(box(.18,.01,2),'#f2f2f2',lane,YD+.01,z,{noCast:true}));
+    for(const bz of BAYZ)for(const dz of[-1.4,1.4])scene.add(mesh(box(8,.01,.12),'#f2f2f2',(x0<YR[0]-1?x1-4.2:x0+4.2),YD+.01,bz+dz,{noCast:true}))}
+   for(const side of[-1,1]){const wx=side<0?YL[1]:YR[0],arr=side<0?doorsL:doorsR;
+    const segs=[[-.5,BAYZ[0]-1.55]];for(let k=0;k<3;k++)segs.push([BAYZ[k]+1.55,BAYZ[k+1]-1.55]);segs.push([BAYZ[3]+1.55,18.5]);
+    for(const [z0,z1] of segs)scene.add(mesh(box(.3,3.4,z1-z0),M('#e1dbcf'),wx,1.7,(z0+z1)/2));
+    scene.add(mesh(box(.32,.4,19),side<0?'#c0392b':'#2f7fd1',wx,3.2,9));
+    BAYZ.forEach((bz,k)=>{scene.add(mesh(box(.36,.5,3.1),M('#d8d2c6'),wx,2.95,bz));
+     const fr=new THREE.Group();fr.position.set(wx,0,bz);scene.add(fr);
+     for(const dz of[-1.5,1.5])fr.add(mesh(box(.4,2.7,.12),yel,0,1.35,dz));
+     const door=new THREE.Group();door.position.set(0,2.7,0);fr.add(door);const pan=new THREE.Group();door.add(pan);
+     for(let r=0;r<9;r++)pan.add(mesh(box(.12,.29,2.9),M(r%2?'#9aa3ad':'#aeb6bf'),side*.05,-.15-r*.3,0));
+     door.userData.pan=pan;arr.push(door);
+     fr.add(mesh(box(.5,-YD,3.4),conc,side*.25,YD/2,0));
+     for(let q=0;q<5;q++)fr.add(mesh(box(.52,.12,.34),q%2?yel:dark,side*.25,-.06,-1.4+q*.7));
+     for(const dz of[-1.15,1.15])fr.add(mesh(box(.3,.5,.4),dark,side*.6,-.4,dz));
+     fr.add(mesh(box(1.6,.06,2.2),M('#8d949c'),-side*.6,.03,0));
+     const n=label('DOCA '+(k+1),side<0?'#c0392b':'#2f7fd1','#fff',1.8,.45);n.position.set(wx+side*.4,3.6,bz);scene.add(n)})}}
+
+  const d1=label('DOCA · CARRETAS','#c0392b','#fff',4.4,1);d1.position.set(YL[1]+3,4.6,-1.5);scene.add(d1);const d2=label('EXPEDIÇÃO','#2f7fd1','#fff',4,1);d2.position.set(YR[0]-3,4.6,-1.5);scene.add(d2);
   const d3=label('CENTRO DE DISTRIBUIÇÃO','#1d2433','#f2c230',9,1.4);d3.position.set(16.5,4.6,-.4);scene.add(d3)}
  // doca e expedição (piso marcado)
  for(const [r,col] of[[DOCK,'#c0392b'],[EXPZ,'#2f7fd1']]){const m=mesh(new THREE.PlaneGeometry(r.w,r.h),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.16,depthWrite:false}),r.x+r.w/2,.02,r.z+r.h/2,{noCast:true});m.rotation.x=-Math.PI/2;scene.add(m)}
@@ -311,7 +334,7 @@ function start3D(){
   const st=ctex(256,64),ss=sprite(st,1.8,.45);ss.position.set(0,3.05,0);g.add(ss);return{g,piles,st,key:''}});
  // caminhões
  const tIn=makeBoxTruck({len:8,cab:'#3a3d44',body:'#c0392b',stripe:'#1d2433',brand:'CD'});tIn.rotation.y=Math.PI/2;scene.add(tIn);
- const tOut=makeBoxTruck({len:5,cab:'#e8453c',body:'#f7f7f2',stripe:'#1fb37c',brand:'FILIAIS'});tOut.rotation.y=-Math.PI/2;scene.add(tOut);
+ const fork2=makeForklift();scene.add(fork2);const tOut=makeBoxTruck({len:5,cab:'#e8453c',body:'#f7f7f2',stripe:'#1fb37c',brand:'FILIAIS'});tOut.rotation.y=-Math.PI/2;scene.add(tOut);
  const fork=makeForklift();scene.add(fork);
  function padMesh(w,h){const cw=Math.round(256*Math.max(1,w/2.8)),T=ctex(cw,Math.round(cw*h/w)),m=plane(w,h,T);scene.add(m);return{T,m}}
  function drawPad(pd,title,price,f,state){const key=title+'|'+price+'|'+(f*50|0)+'|'+state;if(pd.T.key===key)return;pd.T.key=key;const x=pd.T.x,w=pd.T.c.width,h=pd.T.c.height;x.clearRect(0,0,w,h);
@@ -354,13 +377,31 @@ function start3D(){
   RAW.forEach((r,k)=>{fillPile(dockPiles[k],B.dock[k],r.col,16,3);fillPile(expPiles[k],B.exp[k],r.col,16,3)});
   rackV.forEach((v,i)=>{const n=B.rack[i],per=Math.ceil(rackMax()/3);v.piles.forEach((p,lv)=>fillPile(p,Math.max(0,Math.min(per,n-lv*per)),RAW[i].col,12,6));
    const k=n+'/'+rackMax();if(v.key!==k){v.key=k;const x=v.st.x;x.clearRect(0,0,256,64);x.fillStyle='rgba(23,58,44,.85)';rrect(x,4,4,248,56,26);x.fill();x.font=FONT(32);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(k,128,34);v.st.t.needsUpdate=true}});
-  {const dockZ=7,farZ=40;let z=dockZ;if(INT.st==='coming')z=farZ-(farZ-dockZ)*Math.min(1,INT.t/2.8);else if(INT.st==='leaving')z=dockZ+(farZ-dockZ)*Math.min(1,INT.t/2.8);
-   tIn.visible=INT.st!=='away';tIn.position.set(-6.5,0,z-5);if(INT.st==='coming'||INT.st==='leaving')tIn.userData.spin(dt*6);
-   const u=INT.st==='unload'?INT.t/3.5:0,ph=(u*3)%1,goingIn=ph<.5;fork.visible=INT.st==='unload';
-   if(fork.visible){const fx=goingIn?-4+ph*2*7:3-(ph-.5)*2*7;fork.position.set(fx,0,7+Math.sin(u*9)*1.4);fork.rotation.y=goingIn?0:Math.PI;
-    const ld=fork.userData.load;if(goingIn&&!ld.children.length)ld.add(mesh(box(.9,.6,.9),'#c0392b',0,.3,0));if(!goingIn&&ld.children.length)ld.remove(ld.children[0])}}
-  {const dockX=36.5;let x=dockX;if(OUTT.st==='going')x=dockX+40*Math.min(1,OUTT.t/2.5);else if(OUTT.st==='back')x=dockX+40*(1-Math.min(1,OUTT.t/2.5));
-   tOut.position.set(x,0,7-1.1);tOut.visible=x<dockX+38;if(OUTT.st==='going'||OUTT.st==='back')tOut.userData.spin(dt*6)}
+  {const ch=(pts,n)=>{let p=pts;for(let k=0;k<n;k++){const q=[p[0]];for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1];q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}q.push(p[p.length-1]);p=q}return p};
+   const pp=(pts,t)=>{let tot=0;const L=[];for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);L.push(d);tot+=d}let r=Math.max(0,Math.min(1,t))*tot;
+    for(let i=1;i<pts.length;i++){if(r<=L[i-1]||i===pts.length-1){const f=L[i-1]?Math.min(1,r/L[i-1]):1;return{x:pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,z:pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f,a:Math.atan2(pts[i][1]-pts[i-1][1],pts[i][0]-pts[i-1][0])}}r-=L[i-1]}return{x:pts[0][0],z:pts[0][1],a:0}};
+   const es=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)},eo=t=>{t=Math.max(0,Math.min(1,t));return 1-(1-t)*(1-t)},ei=t=>{t=Math.max(0,Math.min(1,t));return t*t};
+   function truckAt(s,bay,phase,t,dur){const bz=BAYZ[bay],lane=s<0?YL[0]+9:YR[1]-9,dockX=s<0?YL[1]-.4:YR[0]+.4,headDock=s<0?Math.PI:0;
+    if(phase==='dock')return{x:dockX,z:bz,a:headDock,mv:0};
+    if(phase==='arrive'){const tA=dur*.47,tB=dur*.06;
+     if(t<tA){const q=pp([[lane,75],[lane,bz-5]],eo(t/tA));return{x:q.x,z:q.z,a:-Math.PI/2,mv:1}}
+     if(t<tA+tB)return{x:lane,z:bz-5,a:-Math.PI/2,mv:0};
+     const P2=ch([[lane,bz-5],[lane,bz-1],[lane+(s<0?4:-4),bz],[dockX,bz]],3),q=pp(P2,es((t-tA-tB)/(dur-tA-tB)));return{x:q.x,z:q.z,a:q.a+Math.PI,mv:1,rev:1}}
+    const P3=ch([[dockX,bz],[s<0?dockX-9:dockX+9,bz],[lane,bz-6],[lane,-75]],3),q=pp(P3,ei(t/dur));return{x:q.x,z:q.z,a:q.a,mv:1}}
+   const place=(o,q,dt)=>{const u=o.userData;o.position.set(q.x,YD,q.z);let a=-q.a;if(u.ya==null)u.ya=a;let d=a-u.ya;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;u.ya+=d*Math.min(1,dt*10);o.rotation.y=u.ya;if(q.mv&&u.spin)u.spin((q.rev?-1:1)*dt*5)};
+   const openDoor=(arr,bay,want,dt)=>arr.forEach((d,k)=>{const w=k===bay?want:0;d.userData.o=(d.userData.o||0)+(w-(d.userData.o||0))*Math.min(1,dt*3);d.userData.pan.scale.y=1-d.userData.o*.92});
+   tIn.visible=INT.st!=='away';let qi=null;if(INT.st==='coming')qi=truckAt(-1,INT.bay,'arrive',INT.t,T_IN);else if(INT.st==='unload')qi=truckAt(-1,INT.bay,'dock');else if(INT.st==='leaving')qi=truckAt(-1,INT.bay,'leave',INT.t,T_LV);
+   if(qi)place(tIn,qi,dt);
+   openDoor(doorsL,INT.bay,INT.st==='unload'||(INT.st==='coming'&&INT.t>T_IN*.6)||(INT.st==='leaving'&&INT.t<.8)?1:0,dt);
+   fork.visible=INT.st==='unload';if(fork.visible){const bz=BAYZ[INT.bay],u=(INT.t/T_UNL*3)%1,x0=YL[1]+2.4,x1=YL[1]+.6;let x,ld;
+    if(u<.35){x=x0+(x1-x0)*es(u/.35);ld=0}else if(u<.45){x=x1;ld=1}else if(u<.8){x=x1+(x0-x1)*es((u-.45)/.35);ld=1}else{x=x0;ld=0}
+    fork.position.set(x,0,bz);fork.rotation.y=Math.PI;const L=fork.userData.load;if(ld&&!L.children.length)L.add(mesh(box(.9,.6,.9),'#c0392b',0,.3,0));if(!ld&&L.children.length)L.remove(L.children[0])}
+   let qo;if(OUTT.st==='dock'||OUTT.st==='loading')qo=truckAt(1,OUTT.bay,'dock');else if(OUTT.st==='going')qo=truckAt(1,OUTT.bay,'leave',OUTT.t,T_GO);else qo=truckAt(1,OUTT.bay,'arrive',OUTT.t,T_BK);
+   place(tOut,qo,dt);tOut.visible=true;
+   openDoor(doorsR,OUTT.bay,OUTT.st==='dock'||OUTT.st==='loading'||(OUTT.st==='back'&&OUTT.t>T_BK*.6)||(OUTT.st==='going'&&OUTT.t<.8)?1:0,dt);
+   fork2.visible=OUTT.st==='loading';if(fork2.visible){const bz=BAYZ[OUTT.bay],u=(OUTT.t/2.2*2)%1,x0=YR[0]-2.4,x1=YR[0]-.6;let x,ld;
+    if(u<.4){x=x0+(x1-x0)*es(u/.4);ld=1}else if(u<.5){x=x1;ld=0}else if(u<.9){x=x1+(x0-x1)*es((u-.5)/.4);ld=0}else{x=x0;ld=1}
+    fork2.position.set(x,0,bz);fork2.rotation.y=0;const L=fork2.userData.load;if(ld&&!L.children.length)L.add(mesh(box(.9,.5,.9),'#c98a4a',0,.3,0));if(!ld&&L.children.length)L.remove(L.children[0])}}
   PADS.forEach((p,k)=>{const pd=padsM[k];if(p.max!=null){const lv=B[p.k]||0;if(lv>=p.max)drawPad(pd,p.label,'',0,'done');else{const c=p.cost(lv);drawPad(pd,p.titles[lv]||p.label,'$'+Math.ceil(c-(B.padPaid[p.k]||0)).toLocaleString('pt-BR'),(B.padPaid[p.k]||0)/c,'')}}
    else if(p.k==='order')drawPad(pd,'Receber carga',INT.st==='away'?'$'+contCost().toLocaleString('pt-BR'):'A caminho...',0,'act');
    else if(p.k==='cash')drawPad(pd,'Lucro das filiais','$'+Math.floor(B.cash).toLocaleString('pt-BR'),0,'act');
