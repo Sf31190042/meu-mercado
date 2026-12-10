@@ -247,7 +247,7 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612100045';
+const GAME_VER='202612100052';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,3000);setInterval(verCheck,120000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});addEventListener('pageshow',()=>verCheck());addEventListener('focus',()=>verCheck());addEventListener('online',()=>verCheck());
 setTimeout(()=>{const b=document.getElementById('updB');if(!b)return;if(!GAME_VER.startsWith('__'))b.textContent='🔄 Atualizar jogo · v'+GAME_VER.slice(4,8)+'.'+GAME_VER.slice(8);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();forceUpdate()})},0);
@@ -1410,19 +1410,36 @@ function build3D(){
    let r=Math.max(0,Math.min(1,t))*tot;for(let i=1;i<pts.length;i++){if(r<=L[i-1]||i===pts.length-1){const f=L[i-1]?Math.min(1,r/L[i-1]):1;return{x:lerp(pts[i-1][0],pts[i][0],f),z:lerp(pts[i-1][1],pts[i][1],f),a:Math.atan2(pts[i][1]-pts[i-1][1],pts[i][0]-pts[i-1][0])}}r-=L[i-1]}return{x:pts[0][0],z:pts[0][1],a:0}}
   const smC=new Map(),SM=pts=>{const k=pts.join('|');let r=smC.get(k);if(!r){r=chaikin(pts,3);if(smC.size>200)smC.clear();smC.set(k,r)}return r};
   function get(id,mk){let o=vehM.get(id);if(!o){o=mk();scene.add(o);vehM.set(id,o)}seen.add(id);return o}
-  let armUp=false;
-  PKC.forEach(c=>{const sl=PKSLOT(c.slot),inP=[[20,52.3],[LANE_IN,52.3],[LANE_IN,26.5],[sl.x,26.5],[sl.x,sl.z]],outP=[[sl.x,sl.z],[sl.x,26.5],[LANE_OUT,26.5],[LANE_OUT,53.7],[110,53.7]];
-   const o=get(c.id,()=>makeCar(c.col,{van:hashId(c.id)%4===0}));let q;if(c.st==='in')q=pathPos(SM(inP),ease(c.t/c.dur));else if(c.st==='out')q=pathPos(SM(outP),ease(c.t/c.dur));else q={x:sl.x,z:sl.z,a:-Math.PI/2};
-   if(c.st!=='stay'&&q.z>33&&q.z<41)armUp=true;
-   drive(o,q,dt,c.st!=='stay','car')});
+  let armUp=false;const ROAD_IN=51.8,ROAD_OUT=54.2,LD_GO=LANE_D-.75,LD_BK=LANE_D+.75;
+  // 1) onde cada veículo está agora
+  const E=[];
+  PKC.forEach(c=>{const sl=PKSLOT(c.slot),inP=[[20,ROAD_IN],[LANE_IN,ROAD_IN],[LANE_IN,26.5],[sl.x,26.5],[sl.x,sl.z]],outP=[[sl.x,sl.z],[sl.x,26.5],[LANE_OUT,26.5],[LANE_OUT,ROAD_OUT],[110,ROAD_OUT]];
+   const mv=c.st==='in'||c.st==='out',pts=c.st==='in'?SM(inP):SM(outP);
+   const q=mv?pathPos(pts,ease(c.t/c.dur)):{x:sl.x,z:sl.z,a:-Math.PI/2};
+   E.push({id:c.id,ent:c,kind:'car',mv,pts,dur:c.dur,q,mk:()=>makeCar(c.col,{van:hashId(c.id)%4===0})})});
+  DLV.forEach(v=>{const sl=DSLOT(v),go=[[sl.x,sl.z],[sl.x,33.2],[LD_GO,33.2],[LD_GO,ROAD_OUT],[110,ROAD_OUT]],bk=[[110,ROAD_IN],[LD_BK,ROAD_IN],[LD_BK,33.2],[sl.x,33.2],[sl.x,sl.z]];
+   const mv=v.st==='go'||v.st==='back',pts=v.st==='go'?SM(go):SM(bk);let q;
+   if(mv)q=pathPos(pts,ease(v.t/5));else if(v.st==='away')q={x:110,z:ROAD_OUT,a:0};else q={x:sl.x,z:sl.z,a:Math.PI/2};
+   const mk=v.k==='moto'?()=>makeMoto(pick(['#e8453c','#2f9e5b'])):v.k==='carro'?()=>{const c=makeCar('#ffffff',{van:1});const t=plane(1.6,.5,textTex('ENTREGA','#e8453c','#ffffff',256,64),false);t.position.set(0,.7,.86);c.add(t);return c}:()=>{const t=makeBoxTruck({len:3.2,brand:'ENTREGAS'});t.scale.setScalar(.72);return t};
+   E.push({id:v.id,ent:v,kind:v.k,mv,pts,dur:5,q,vis:v.st!=='away',mk})});
+  // 2) não atravessar outro veículo: espera quem está na frente; no estacionamento e no pátio passa um de cada vez
+  const inLot=q=>q.x>57.4&&q.x<80.2&&q.z>21.2&&q.z<33.6,inYard=q=>q.x>44.4&&q.x<57.6&&q.z>21.2&&q.z<33.6,zoneOf=q=>inLot(q)?1:inYard(q)?2:0;
+  const len=e=>e.kind==='moto'?1.9:e.kind==='cam'?4.2:3.9;
+  E.forEach(e=>{if(!e.mv)return;const ca=Math.cos(e.q.a),sa=Math.sin(e.q.a);let block=false;
+   for(const o of E){if(o===e||o.vis===false)continue;const dx=o.q.x-e.q.x,dz=o.q.z-e.q.z,fw=dx*ca+dz*sa,lat=Math.abs(-dx*sa+dz*ca);
+    if(fw>.3&&fw<(len(e)+len(o))/2+.7&&lat<1.55){block=true;break}}
+   if(!block){const f=e.ent.t/e.dur,nq=pathPos(e.pts,ease(f+.06)),z0=zoneOf(e.q),z1=zoneOf(nq),z=z1||z0;
+    if(z&&(z0!==z1||f<.12)){for(const o of E){if(o===e||!o.mv||zoneOf(o.q)!==z)continue;const of_=o.ent.t/o.dur;if(z0===z&&f>=.12)continue;
+      if(z0!==z1&&!(zoneOf(o.q)===z))continue;if(z0===z&&f<.12&&of_<.12&&o.id>e.id)continue;block=true;break}}}
+   if(block){e.ent.t=Math.max(0,e.ent.t-dt);e.wait=true}});
+  // 3) desenhar
+  E.forEach(e=>{const o=get(e.id,e.mk);o.visible=e.vis!==false;
+   if(e.kind==='cam'){o.position.set(e.q.x,0,e.q.z);o.rotation.y=-e.q.a;if(e.mv&&!e.wait&&o.userData.spin)o.userData.spin(dt*6)}
+   else drive(o,e.q,dt,e.mv&&!e.wait,e.kind==='moto'?'moto':'car');
+   if(e.kind==='car'&&e.mv&&e.q.z>33&&e.q.z<41)armUp=true;
+   if(e.kind!=='car'){const v=e.ent;if(v.k!=='cam'&&!o.userData.box){const b=mesh(box(.5,.35,.5),'#c98a4a',v.k==='moto'?-.55:-.9,v.k==='moto'?1.5:1.6,0);o.add(b);o.userData.box=b}
+    if(o.userData.box)o.userData.box.visible=v.items.length>0}});
   (parkV.arms||[]).forEach(a=>{const near=[...vehM.values()].some(o=>o.visible&&Math.abs(o.position.x-a.x)<1.6&&o.position.z>33.5&&o.position.z<41);a.arm.rotation.z+=((near?-1.35:0)-a.arm.rotation.z)*Math.min(1,dt*8)});
-  DLV.forEach(v=>{const sl=DSLOT(v),mk=v.k==='moto'?()=>makeMoto(pick(['#e8453c','#2f9e5b'])):v.k==='carro'?()=>{const c=makeCar('#ffffff',{van:1});const t=plane(1.6,.5,textTex('ENTREGA','#e8453c','#ffffff',256,64),false);t.rotation.set(0,0,0);t.position.set(0,.7,.86);c.add(t);return c}:()=>{const t=makeBoxTruck({len:3.2,brand:'ENTREGAS'});t.scale.setScalar(.72);return t};
-   const o=get(v.id,mk),off=0;
-   const pts=[[sl.x,sl.z+off],[sl.x,33.2],[LANE_D,33.2],[LANE_D,53.7],[110,53.7]];let q,vis=true;
-   if(v.st==='go')q=pathPos(SM(pts),ease(v.t/5));else if(v.st==='back')q=pathPos(SM([...pts].reverse()),ease(v.t/5));else if(v.st==='away'){q={x:110,z:53.7,a:0};vis=false}else q={x:sl.x,z:sl.z+off,a:Math.PI/2};
-   o.visible=vis;if(v.k==='cam'){o.position.set(q.x,0,q.z);o.rotation.y=-q.a;if((v.st==='go'||v.st==='back')&&o.userData.spin)o.userData.spin(dt*6)}else drive(o,q,dt,v.st==='go'||v.st==='back',v.k==='moto'?'moto':'car');
-   if(v.k!=='cam'&&!o.userData.box){const b=mesh(box(.5,.35,.5),'#c98a4a',v.k==='moto'?-.55:-.9,v.k==='moto'?1.5:1.6,0);o.add(b);o.userData.box=b}
-   if(o.userData.box)o.userData.box.visible=v.items.length>0});
   vehM.forEach((o,id)=>{if(!seen.has(id)){scene.remove(o);vehM.delete(id)}})}
  function render(dt){
   // câmera segue o jogador
