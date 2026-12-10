@@ -258,7 +258,7 @@ function openSub(url){if(FIL>=0){toast('Disponível no mercado principal','Volte
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612100714';
+const GAME_VER='202612100717';
 function verCheck(){if(GAME_VER.startsWith('__')||FIL>=0)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,3000);setInterval(verCheck,120000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});addEventListener('pageshow',()=>verCheck());addEventListener('focus',()=>verCheck());addEventListener('online',()=>verCheck());
 setTimeout(()=>{const b=document.getElementById('updB');if(!b)return;if(!GAME_VER.startsWith('__'))b.textContent='🔄 Atualizar jogo · v'+GAME_VER.slice(4,8)+'.'+GAME_VER.slice(8);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();forceUpdate()})},0);
@@ -585,7 +585,7 @@ let BANNED=false;let PKC=[],pkT=2,DLV=[];const parkV={},vehM=new Map();const CAR
 const DSPEC={moto:{cap:2,trip:30,fee:15},carro:{cap:4,trip:40,fee:30},cam:{cap:8,trip:55,fee:70}};
 // pátio de entregas: motos de frente para o fundo, vans de frente para a corredor, caminhões de ré (frente para a saída)
 const DLV_T=9;
-const DSLOT=v=>v.k==='moto'?{x:45.4+v.i*1.25,z:22.4,a:-Math.PI/2}:v.k==='carro'?{x:45.8+v.i*2.05,z:27.1,a:Math.PI/2}:{x:45.9+v.i*2.1,z:29.4,a:Math.PI/2};
+const DSLOT=v=>v.k==='moto'?{x:46.4+v.i*1.3,z:22.3,a:-Math.PI/2}:v.k==='carro'?{x:46.4+v.i*1.75,z:27.8,a:Math.PI/2}:{x:45.9+v.i*2.1,z:29.6,a:Math.PI/2};
 // estacionamento e expedição ficam DENTRO da loja (parte de baixo das alas 3 a 5), para o jogador recolher o dinheiro
 const PKSLOT=i=>({x:59.9+Math.floor(i/2)*2.0,z:i%2?29.4:23.6});
 // portões na fachada: expedição, saída e entrada do estacionamento (x em metros do 3D)
@@ -1486,6 +1486,8 @@ function build3D(){
   const lerp=(a,b,t)=>a+(b-a)*Math.max(0,Math.min(1,t));
   function pathPos(pts,t){const L=[];let tot=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);L.push(d);tot+=d}
    let r=Math.max(0,Math.min(1,t))*tot;for(let i=1;i<pts.length;i++){if(r<=L[i-1]||i===pts.length-1){const f=L[i-1]?Math.min(1,r/L[i-1]):1;return{x:lerp(pts[i-1][0],pts[i][0],f),z:lerp(pts[i-1][1],pts[i][1],f),a:Math.atan2(pts[i][1]-pts[i-1][1],pts[i][0]-pts[i-1][0])}}r-=L[i-1]}return{x:pts[0][0],z:pts[0][1],a:0}}
+  const plen=pts=>{let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return L};
+  const pathPosH=(pts,t)=>{t=Math.max(0,Math.min(1,t));const q=pathPos(pts,t),h=.7/Math.max(1,pts.L||(pts.L=plen(pts))),a2=pathPos(pts,Math.min(1,t+h)),a1=pathPos(pts,Math.max(0,t-h));if(Math.hypot(a2.x-a1.x,a2.z-a1.z)>1e-4)q.a=Math.atan2(a2.z-a1.z,a2.x-a1.x);return q};
   const smC=new Map(),SM=pts=>{const k=pts.join('|');let r=smC.get(k);if(!r){r=chaikin(pts,3);if(smC.size>200)smC.clear();smC.set(k,r)}return r};
   function get(id,mk){let o=vehM.get(id);if(!o){o=mk();scene.add(o);vehM.set(id,o)}seen.add(id);return o}
   let armUp=false;const ROAD_IN=51.8,ROAD_OUT=54.2,ROAD_BK=55.9,LD_GO=LANE_D-.75,LD_BK=LANE_D+.75;
@@ -1493,25 +1495,25 @@ function build3D(){
   const E=[];
   PKC.forEach(c=>{const sl=PKSLOT(c.slot),inP=[[20,ROAD_IN],[LANE_IN,ROAD_IN],[LANE_IN,26.5],[sl.x,26.5],[sl.x,sl.z]],outP=[[sl.x,sl.z],[sl.x,26.5],[LANE_OUT,26.5],[LANE_OUT,ROAD_OUT],[110,ROAD_OUT]];
    const mv=c.st==='in'||c.st==='out',pts=c.st==='in'?SM(inP):SM(outP);
-   const q=mv?pathPos(pts,ease(c.t/c.dur)):{x:sl.x,z:sl.z,a:-Math.PI/2};
+   const q=mv?pathPosH(pts,ease(c.t/c.dur)):{x:sl.x,z:sl.z,a:-Math.PI/2};
    E.push({id:c.id,ent:c,kind:'car',mv,pts,dur:c.dur,q,mk:()=>makeCar(c.col,{van:hashId(c.id)%4===0})})});
   // caminho com trecho de ré: devolve posição e para onde o veículo aponta
   const segPath=(rev,fwd,revFirst)=>{const A=chaikin(rev,3),B=chaikin(fwd,3),pts=revFirst?A.concat(B.slice(1)):B.concat(A.slice(1));let L=0;const acc=[0];for(let i=1;i<pts.length;i++){L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);acc.push(L)}
    let Lr=0;for(let i=1;i<A.length;i++)Lr+=Math.hypot(A[i][0]-A[i-1][0],A[i][1]-A[i-1][1]);const cut=revFirst?Lr:L-Lr;return{pts,L,cut,revFirst}};
   const segPos=(sp,t)=>{t=Math.max(0,Math.min(1,t));const q=pathPos(sp.pts,t),d=t*sp.L,rv=sp.revFirst?d<sp.cut:d>sp.cut,h=.5/Math.max(1,sp.L),a2=pathPos(sp.pts,Math.min(1,t+h)),a1=pathPos(sp.pts,Math.max(0,t-h));if(Math.hypot(a2.x-a1.x,a2.z-a1.z)>1e-4)q.a=Math.atan2(a2.z-a1.z,a2.x-a1.x);if(rv){q.a+=Math.PI;q.rev=1}return q};
   const SPC=new Map(),SPm=(k,f)=>{let r=SPC.get(k);if(!r){r=f();if(SPC.size>120)SPC.clear();SPC.set(k,r)}return r};
-  DLV.forEach(v=>{const sl=DSLOT(v),AZ=24.2,sx=sl.x,sz=sl.z;let sp=null;
+  DLV.forEach(v=>{const sl=DSLOT(v),AZ=24.7,sx=sl.x,sz=sl.z;let sp=null;
    if(v.st==='go')sp=SPm('g'+v.k+v.i,()=>v.k==='cam'?segPath([[sx,sz],[sx,sz]],[[sx,sz],[sx,34.6],[sx+2,35.6],[LD_GO,35.6],[LD_GO,ROAD_OUT],[96,ROAD_OUT]],true)
-     :segPath([[sx,sz],[sx,AZ],[sx-2.2,AZ]],[[sx-2.2,AZ],[LD_GO,AZ],[LD_GO,ROAD_OUT],[96,ROAD_OUT]],true));
+     :segPath([[sx,sz],[sx,AZ+.4],[sx-1.6,AZ]],[[sx-1.6,AZ],[LD_GO,AZ],[LD_GO,ROAD_OUT],[96,ROAD_OUT]],true));
    else if(v.st==='back')sp=SPm('b'+v.k+v.i,()=>v.k==='cam'?segPath([[sx-2.6,36.2],[sx-.4,35.2],[sx,33.6],[sx,sz]],[[96,ROAD_BK],[LD_BK,ROAD_BK],[LD_BK,36.2],[sx-2.6,36.2]],false)
-     :segPath([[sz,sz],[sz,sz]].map(()=>[sx,sz]),[[96,ROAD_BK],[LD_BK,ROAD_BK],[LD_BK,AZ],[sx+2.2,AZ],[sx,AZ],[sx,sz]],false));
+     :segPath([[sz,sz],[sz,sz]].map(()=>[sx,sz]),[[96,ROAD_BK],[LD_BK,ROAD_BK],[LD_BK,AZ],[sx+1.6,AZ],[sx,AZ+(sz>AZ?.4:-.4)],[sx,sz]],false));
    const mv=!!sp,pts=sp?sp.pts:null;let q;
    if(mv)q=segPos(sp,ease(v.t/DLV_T));else if(v.st==='away')q={x:110,z:ROAD_OUT,a:0};else q={x:sx,z:sz,a:sl.a};
-   const mk=v.k==='moto'?()=>makeMoto(pick(['#e8453c','#2f9e5b'])):v.k==='carro'?()=>{const c=makeCar('#ffffff',{van:1});const t=plane(1.6,.5,textTex('ENTREGA','#e8453c','#ffffff',256,64),false);t.position.set(0,.7,.86);c.add(t);return c}:()=>{const t=makeBoxTruck({len:3.2,brand:'ENTREGAS'});t.scale.setScalar(.72);return t};
+   const mk=v.k==='moto'?()=>makeMoto(pick(['#e8453c','#2f9e5b'])):v.k==='carro'?()=>{const c=makeCar('#ffffff',{van:1});c.scale.setScalar(.8);const t=plane(1.6,.5,textTex('ENTREGA','#e8453c','#ffffff',256,64),false);t.position.set(0,.7,.86);c.add(t);return c}:()=>{const t=makeBoxTruck({len:3.2,brand:'ENTREGAS'});t.scale.setScalar(.72);return t};
    E.push({id:v.id,ent:v,kind:v.k,mv,pts,dur:DLV_T,q,vis:v.st!=='away',mk})});
   // 2) não atravessar outro veículo: espera quem está na frente; no estacionamento e no pátio passa um de cada vez
   const inLot=q=>q.x>57.4&&q.x<80.2&&q.z>21.2&&q.z<33.6,inYard=q=>q.x>44.4&&q.x<57.6&&q.z>21.2&&q.z<37.6,zoneOf=q=>inLot(q)?1:inYard(q)?2:0;
-  const len=e=>e.kind==='moto'?1.9:e.kind==='cam'?4.2:3.9;
+  const len=e=>e.kind==='moto'?1.9:e.kind==='cam'?4.2:e.kind==='carro'?3.2:3.9;
   // centro de cada veículo (o caminhão tem a referência na traseira) e direção em que ele anda (de ré é ao contrário)
   E.forEach(e=>{const k=e.kind==='cam'?2.1:0;e.c={x:e.q.x+Math.cos(e.q.a)*k,z:e.q.z+Math.sin(e.q.a)*k};e.ta=e.q.a+(e.q.rev?Math.PI:0)});
   E.forEach(e=>{if(!e.mv)return;const ca=Math.cos(e.ta),sa=Math.sin(e.ta);let block=false;
