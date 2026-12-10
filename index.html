@@ -243,7 +243,7 @@ function normalize(s){if(s&&(s.sh||s.s)){const g=Object.assign(fresh(),s);if(typ
 // FILIAL JOGÁVEL: index.html?filial=N abre um mercado completo em outra cidade. O progresso fica dentro do save principal (G.cd.fil[N].game)
 // e o dinheiro é o mesmo do mercado principal (carteira única).
 const FIL=(()=>{try{const v=new URLSearchParams(location.search).get('filial');return v==null||v===''?-1:Math.max(0,Math.min(5,+v|0))}catch(e){return -1}})();
-const FILN=['Niterói','São Gonçalo','Rio de Janeiro','Petrópolis','Cabo Frio','Campos'];
+const FILN=['Niterói','São Gonçalo','Rio de Janeiro','Petrópolis','Cabo Frio','Campos'];const FILC=[300000,500000,900000,1500000,2200000,3200000];
 function mainSave(){try{return JSON.parse(localStorage.getItem('meuMercado3d'))||null}catch(e){return null}}
 function load(){if(FIL>=0){const m=mainSave()||{};const f=m.cd&&m.cd.fil&&m.cd.fil[FIL];let g=null;try{g=normalize(f&&f.game)}catch(e){}if(!g){g=fresh();g.coins=0}
   g.coins=typeof m.coins==='number'?m.coins:g.coins;g.fab=m.fab?{own:m.fab.own}:null;g.farm=m.farm?{own:m.farm.own}:null;g.imp=m.imp?{own:m.imp.own}:null;g.avatar=m.avatar;g.rideSel=m.rideSel;g.cd=null;return g}
@@ -254,7 +254,7 @@ function openSub(url){if(FIL>=0){toast('Disponível no mercado principal','Volte
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612100635';
+const GAME_VER='202612100636';
 function verCheck(){if(GAME_VER.startsWith('__')||FIL>=0)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,3000);setInterval(verCheck,120000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});addEventListener('pageshow',()=>verCheck());addEventListener('focus',()=>verCheck());addEventListener('online',()=>verCheck());
 setTimeout(()=>{const b=document.getElementById('updB');if(!b)return;if(!GAME_VER.startsWith('__'))b.textContent='🔄 Atualizar jogo · v'+GAME_VER.slice(4,8)+'.'+GAME_VER.slice(8);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();forceUpdate()})},0);
@@ -508,14 +508,19 @@ function mapRender(){const own=!!(G.farm&&G.farm.own),row=(ic,t,d,btn)=>'<div st
  h+=row('🚢','Importadora',imp?'Traz toalhas, louças, panelas, brinquedos e eletrodomésticos para o mercado.':(G.exp>=5?'Compre por $'+IMP_COST.toLocaleString('pt-BR')+'. Abastece as seções de casa, brinquedos e máquinas.':'Libera quando a loja tiver a seção de Máquinas.'),imp?B('Ir','goimp'):(G.exp>=5?B('Comprar','buyimp',G.coins<IMP_COST):''));
  const cd=!!(G.cd&&G.cd.own);
  h+=row('🚚','Centro de distribuição',cd?'Abastece os seus mercados em outras cidades. O lucro das filiais cai no caixa do CD.':(fab?'Compre por $'+CD_COST.toLocaleString('pt-BR')+'. Abra filiais em Niterói, São Gonçalo, Rio e outras cidades.':'Libera depois que você tiver a fábrica.'),cd?B('Ir','gocd'):(fab?B('Comprar','buycd',G.coins<CD_COST):''));
- if(cd){const fl=(G.cd.fil||[]);let any=false;fl.forEach((f,i)=>{if(f&&f.lv>0){any=true;const gs=f.game,lvl=gs?(gs.exp||0):0;h+=row('🏪','Filial '+FILN[i],'Mercado jogável. '+(gs?'Loja com '+(lvl+1)+' seção(ões) liberada(s).':'Comece do zero e faça crescer.'),B('Jogar','fil'+i,false,'#2f7fd1'))}});
-  if(!any)h+=row('🏙','Filiais','Abra filiais no Centro de distribuição (botão Filiais) e depois jogue nelas por aqui.','')}
+ if(cd){const C=G.cd,done=(C.rec||0)>=3&&(C.expd||0)>=3&&(C.cap||0)>=2&&(C.ger||0)>=1,fl=C.fil||[];
+  if(!done)h+=row('🔒','Filiais','Liberam quando o Centro de distribuição estiver completo: 3 recebedores, 3 expedidores, prateleiras nível 3 e gerente.','');
+  else FILN.forEach((n,i)=>{const f=fl[i]||{lv:0},prev=i===0||(fl[i-1]&&fl[i-1].lv>0),c=FILC[i];
+   if(f.lv>0){const gs=f.game;h+=row('🏪','Filial '+n,gs?'Loja com '+((gs.exp||0)+1)+' seção(ões). Toque em Jogar para continuar.':'Mercado novo: comece do zero e faça crescer.',B('Jogar','fil'+i,false,'#2f7fd1'))}
+   else if(prev)h+=row('🏙','Filial '+n,'Abra por $'+c.toLocaleString('pt-BR')+'. É um mercado completo para jogar, e o dinheiro é o mesmo daqui.',B('Abrir','fbuy'+i,G.coins<c));
+   else h+=row('🔒','Filial '+n,'Abra a filial anterior primeiro.','')})}
  document.getElementById('mapaP').innerHTML=h}
 document.getElementById('mapa').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-p]'),ov=document.getElementById('mapa');if(!b){if(e.target.id==='mapa')ov.style.display='none';return}
  const v=b.dataset.p;if(v==='close'){ov.style.display='none';return}
  if(v==='buy'&&G.coins>=FARM_COST&&G.exp>=1){G.coins-=FARM_COST;if(!G.farm)G.farm={};G.farm.own=1;save();cloudPush();toast('Fazenda comprada!','Toque em Ir para começar a plantar.');mapRender();return}
  if(v==='buyimp'&&G.coins>=IMP_COST&&G.exp>=5){G.coins-=IMP_COST;if(!G.imp)G.imp={};G.imp.own=1;save();cloudPush();toast('Importadora comprada!','Toque em Ir para receber o primeiro container.');mapRender();return}
  if(v==='buycd'&&G.coins>=CD_COST&&G.fab&&G.fab.own){G.coins-=CD_COST;if(!G.cd)G.cd={};G.cd.own=1;save();cloudPush();toast('Centro de distribuição comprado!','Toque em Ir e abra a sua primeira filial.');mapRender();return}
+ if(/^fbuy\d$/.test(v)){const i=+v.slice(4),c=FILC[i];if(G.coins<c||!G.cd)return;G.coins-=c;if(!G.cd.fil)G.cd.fil=[];while(G.cd.fil.length<=i)G.cd.fil.push({lv:0,st:[0,0,0,0,0,0,0,0,0],acc:0});G.cd.fil[i].lv=Math.max(1,G.cd.fil[i].lv||0);save();cloudPush();toast('Filial '+FILN[i]+' aberta!','Toque em Jogar para entrar.');mapRender();return}
  if(/^fil\d$/.test(v)){save();cloudPush();document.getElementById('mapa').style.display='none';openSub('index.html?filial='+v.slice(3));return}
  if(v==='gocd'){save();cloudPush();document.getElementById('mapa').style.display='none';openSub('cd.html');return}
  if(v==='goimp'){save();cloudPush();document.getElementById('mapa').style.display='none';openSub('importadora.html');return}
