@@ -258,7 +258,7 @@ function openSub(url){if(FIL>=0){toast('Disponível no mercado principal','Volte
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612100705';
+const GAME_VER='202612100708';
 function verCheck(){if(GAME_VER.startsWith('__')||FIL>=0)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,3000);setInterval(verCheck,120000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});addEventListener('pageshow',()=>verCheck());addEventListener('focus',()=>verCheck());addEventListener('online',()=>verCheck());
 setTimeout(()=>{const b=document.getElementById('updB');if(!b)return;if(!GAME_VER.startsWith('__'))b.textContent='🔄 Atualizar jogo · v'+GAME_VER.slice(4,8)+'.'+GAME_VER.slice(8);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();forceUpdate()})},0);
@@ -512,6 +512,7 @@ function mapRender(){const own=!!(G.farm&&G.farm.own),row=(ic,t,d,btn)=>'<div st
  h+=row('🚢','Importadora',imp?'Traz toalhas, louças, panelas, brinquedos e eletrodomésticos para o mercado.':(G.exp>=5?'Compre por $'+IMP_COST.toLocaleString('pt-BR')+'. Abastece as seções de casa, brinquedos e máquinas.':'Libera quando a loja tiver a seção de Máquinas.'),imp?B('Ir','goimp'):(G.exp>=5?B('Comprar','buyimp',G.coins<IMP_COST):''));
  const cd=!!(G.cd&&G.cd.own);
  h+=row('🚚','Centro de distribuição',cd?'Abastece os seus mercados em outras cidades. O lucro das filiais cai no caixa do CD.':(fab?'Compre por $'+CD_COST.toLocaleString('pt-BR')+'. Abra filiais em Niterói, São Gonçalo, Rio e outras cidades.':'Libera depois que você tiver a fábrica.'),cd?B('Ir','gocd'):(fab?B('Comprar','buycd',G.coins<CD_COST):''));
+ h+=row('🏙','Filiais','Mercados em outras cidades. Veja, abra, mande dinheiro e jogue.',B('Abrir','filpanel',false,'#2f7fd1'));
  if(cd){const C=G.cd,done=(C.rec||0)>=3&&(C.expd||0)>=3&&(C.cap||0)>=2&&(C.ger||0)>=1,fl=C.fil||[];
   if(!done)h+=row('🔒','Filiais','Liberam quando o Centro de distribuição estiver completo: 3 recebedores, 3 expedidores, prateleiras nível 3 e gerente.','');
   else FILN.forEach((n,i)=>{const f=fl[i]||{lv:0},prev=i===0||(fl[i-1]&&fl[i-1].lv>0),c=FILC[i];
@@ -524,6 +525,7 @@ document.getElementById('mapa').addEventListener('click',e=>{e.stopPropagation()
  if(v==='buy'&&G.coins>=FARM_COST&&G.exp>=1){G.coins-=FARM_COST;if(!G.farm)G.farm={};G.farm.own=1;save();cloudPush();toast('Fazenda comprada!','Toque em Ir para começar a plantar.');mapRender();return}
  if(v==='buyimp'&&G.coins>=IMP_COST&&G.exp>=5){G.coins-=IMP_COST;if(!G.imp)G.imp={};G.imp.own=1;save();cloudPush();toast('Importadora comprada!','Toque em Ir para receber o primeiro container.');mapRender();return}
  if(v==='buycd'&&G.coins>=CD_COST&&G.fab&&G.fab.own){G.coins-=CD_COST;if(!G.cd)G.cd={};G.cd.own=1;save();cloudPush();toast('Centro de distribuição comprado!','Toque em Ir e abra a sua primeira filial.');mapRender();return}
+ if(v==='filpanel'){ov.style.display='none';filRenderM();document.getElementById('filO').style.display='flex';return}
  if(/^fbuy\d$/.test(v)){const i=+v.slice(4),c=FILC[i];if(G.coins<c||!G.cd)return;G.coins-=c;if(!G.cd.fil)G.cd.fil=[];while(G.cd.fil.length<=i)G.cd.fil.push({lv:0,st:[0,0,0,0,0,0,0,0,0],acc:0});G.cd.fil[i].lv=Math.max(1,G.cd.fil[i].lv||0);save();cloudPush();toast('Filial '+FILN[i]+' aberta!','Toque em Jogar para entrar.');mapRender();return}
  if(/^fil\d$/.test(v)){save();cloudPush();document.getElementById('mapa').style.display='none';openSub('index.html?filial='+v.slice(3));return}
  if(v==='gocd'){save();cloudPush();document.getElementById('mapa').style.display='none';openSub('cd.html');return}
@@ -537,7 +539,10 @@ function filRenderM(){const C=G.cd,fl=(C&&C.fil)||[],done=C&&C.own&&(C.rec||0)>=
  const Bt=(t,v,dis,bg)=>'<button data-f="'+v+'"'+(dis?' disabled':'')+' style="border:0;border-radius:999px;padding:7px 12px;font:700 13px Fredoka,sans-serif;cursor:pointer;background:'+(dis?'#bbb':(bg||'#2f9e5b'))+';color:#fff;margin:2px">'+t+'</button>';
  let h='<button data-f="close" style="float:right;border:0;background:#eee;border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer">✕</button><h2 style="margin:0 0 4px">🏙 Filiais</h2>';
  const own=fl.map((f,i)=>({f,i})).filter(o=>o.f&&o.f.lv>0);
- if(!own.length){h+='<p style="color:#5a6b62;font-weight:500">'+(done?'Abra a primeira filial pelo Mapa.':'As filiais liberam quando o Centro de distribuição estiver completo. Depois, abra pelo Mapa.')+'</p>';document.getElementById('filP').innerHTML=h;return}
+ if(!C||!C.own){h+='<p style="color:#5a6b62;font-weight:500">Primeiro compre o Centro de distribuição (no Mapa) e deixe ele completo: 3 recebedores, 3 expedidores, prateleiras nível 3 e gerente.</p>';document.getElementById('filP').innerHTML=h;return}
+ if(!done){h+='<p style="color:#5a6b62;font-weight:500">Falta completar o Centro de distribuição: '+[(C.rec||0)<3?'recebedores '+(C.rec||0)+'/3':'',(C.expd||0)<3?'expedidores '+(C.expd||0)+'/3':'',(C.cap||0)<2?'prateleiras nível '+((C.cap||0)+1)+'/3':'',(C.ger||0)<1?'gerente':''].filter(Boolean).join(', ')+'.</p>';document.getElementById('filP').innerHTML=h;return}
+ {const nxt=FILN.findIndex((n,i)=>!(fl[i]&&fl[i].lv>0));if(nxt>=0)h+='<div style="background:#fff7d6;border-radius:12px;padding:8px 10px;margin:6px 0">Próxima filial: <b>'+FILN[nxt]+'</b> por '+money(FILC[nxt])+' '+Bt('Abrir','open'+nxt,G.coins<FILC[nxt])+'</div>'}
+ if(!own.length){document.getElementById('filP').innerHTML=h;return}
  h+='<p style="margin:0 0 8px;color:#5a6b62;font-weight:500">Cada filial tem o seu caixa. Mande dinheiro do mercado principal para ela comprar mercadoria (mais barata, vem do CD) e crescer.</p>';
  h+='<div style="background:#eef7f0;border-radius:12px;padding:8px 10px;margin-bottom:6px">No mercado principal: <b>'+money(G.coins)+'</b><br><small>Valor a enviar:</small> ';
  [10000,50000,100000,500000].forEach(v=>{h+='<button data-f="amt'+v+'" style="border:0;border-radius:999px;padding:5px 10px;margin:2px;font:700 12px Fredoka,sans-serif;background:'+(filAmt===v?'#173a2c':'#dfe9e2')+';color:'+(filAmt===v?'#fff':'#173a2c')+'">'+money(v)+'</button>'});h+='</div>';
@@ -548,6 +553,7 @@ document.getElementById('filbtn').addEventListener('click',e=>{e.stopPropagation
 document.getElementById('filO').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-f]'),ov=document.getElementById('filO');if(!b){if(e.target===ov)ov.style.display='none';return}const v=b.dataset.f;
  if(v==='close'){ov.style.display='none';return}
  if(v.startsWith('amt')){filAmt=+v.slice(3);filRenderM();return}
+ if(v.startsWith('open')){const i=+v.slice(4),c=FILC[i];if(G.coins<c||!G.cd)return;G.coins-=c;if(!G.cd.fil)G.cd.fil=[];while(G.cd.fil.length<=i)G.cd.fil.push({lv:0,st:[0,0,0,0,0,0,0,0,0],acc:0});G.cd.fil[i].lv=Math.max(1,G.cd.fil[i].lv||0);save();cloudPush();toast('Filial '+FILN[i]+' aberta!','Mande dinheiro para ela e toque em Jogar.');filRenderM();return}
  if(v.startsWith('send')){const i=+v.slice(4),f=G.cd&&G.cd.fil&&G.cd.fil[i];if(!f||G.coins<filAmt)return;if(!f.game){const g=fresh();g.coins=0;f.game=g}f.game.coins=(f.game.coins||0)+filAmt;G.coins-=filAmt;save();cloudPush();toast('Dinheiro enviado!',Math.floor(filAmt).toLocaleString('pt-BR')+' para a filial '+FILN[i]+'.');filRenderM();return}
  if(v.startsWith('play')){ov.style.display='none';save();cloudPush();openSub('index.html?filial='+v.slice(4))}});
 async function fbLogin(kind){if(!fbApi)return;const {auth,AU}=fbApi;
@@ -575,7 +581,8 @@ function inAppHelp(){const url=location.href.split('#')[0];try{navigator.clipboa
 let wandT=0,wandFx=null;
 let BANNED=false;let PKC=[],pkT=2,DLV=[];const parkV={},vehM=new Map();const CARCOL=['#e8453c','#3d86d9','#f2c230','#ffffff','#2b2b2b','#46b37b','#9b6ad6','#b9c0c8'];
 const DSPEC={moto:{cap:2,trip:30,fee:15},carro:{cap:4,trip:40,fee:30},cam:{cap:8,trip:55,fee:70}};
-const DSLOT=v=>v.k==='moto'?{x:45.6+v.i*1.4,z:22.6}:v.k==='carro'?{x:45.6+v.i*2.1,z:25.6}:{x:45.6+v.i*2.1,z:27.7};
+// pátio de entregas: motos de frente para o fundo, vans de frente para a corredor, caminhões de ré (frente para a saída)
+const DSLOT=v=>v.k==='moto'?{x:45.4+v.i*1.25,z:22.4,a:-Math.PI/2}:v.k==='carro'?{x:45.8+v.i*2.05,z:27.1,a:Math.PI/2}:{x:45.9+v.i*2.1,z:29.4,a:Math.PI/2};
 // estacionamento e expedição ficam DENTRO da loja (parte de baixo das alas 3 a 5), para o jogador recolher o dinheiro
 const PKSLOT=i=>({x:59.9+Math.floor(i/2)*2.0,z:i%2?29.4:23.6});
 // portões na fachada: expedição, saída e entrada do estacionamento (x em metros do 3D)
@@ -1325,7 +1332,7 @@ function build3D(){
   let da=q.a-u.pa;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;const sp=Math.hypot(q.x-u.px,q.z-u.pz)/Math.max(dt,1e-3);
   const turn=dt>0?da/dt:0;u.pa=q.a;u.px=q.x;u.pz=q.z;u.sp=(u.sp||0)+(sp-(u.sp||0))*Math.min(1,dt*6);const acc=(sp-(u.lsp||0))/Math.max(dt,1e-3);u.lsp=sp;
   o.position.set(q.x,0,q.z);o.rotation.y=-q.a;
-  if(u.spin&&moving)u.spin(dt*u.sp/(kind==='moto'?.32:.33));
+  if(u.spin&&moving)u.spin((q.rev?-1:1)*dt*u.sp/(kind==='moto'?.32:.33));
   const b=u.body;if(b){const roll=Math.max(-.5,Math.min(.5,-turn*u.sp*(kind==='moto'?.06:.012)));u.roll=(u.roll||0)+(roll-(u.roll||0))*Math.min(1,dt*5);
    const pitch=Math.max(-.06,Math.min(.06,-acc*.004));u.pitch=(u.pitch||0)+(pitch-(u.pitch||0))*Math.min(1,dt*4);
    b.rotation.x=kind==='moto'?u.roll:u.roll*.6;b.rotation.z=kind==='moto'?0:u.pitch;if(kind!=='moto')b.position.y=.02+(moving?Math.sin(T*18+(u.ph||(u.ph=Math.random()*9)))*.008*Math.min(1,u.sp/4):0)}}
@@ -1484,9 +1491,18 @@ function build3D(){
    const mv=c.st==='in'||c.st==='out',pts=c.st==='in'?SM(inP):SM(outP);
    const q=mv?pathPos(pts,ease(c.t/c.dur)):{x:sl.x,z:sl.z,a:-Math.PI/2};
    E.push({id:c.id,ent:c,kind:'car',mv,pts,dur:c.dur,q,mk:()=>makeCar(c.col,{van:hashId(c.id)%4===0})})});
-  DLV.forEach(v=>{const sl=DSLOT(v),go=[[sl.x,sl.z],[sl.x,33.2],[LD_GO,33.2],[LD_GO,ROAD_OUT],[110,ROAD_OUT]],bk=[[110,ROAD_BK],[LD_BK,ROAD_BK],[LD_BK,33.2],[sl.x,33.2],[sl.x,sl.z]];
-   const mv=v.st==='go'||v.st==='back',pts=v.st==='go'?SM(go):SM(bk);let q;
-   if(mv)q=pathPos(pts,ease(v.t/5));else if(v.st==='away')q={x:110,z:ROAD_OUT,a:0};else q={x:sl.x,z:sl.z,a:Math.PI/2};
+  // caminho com trecho de ré: devolve posição e para onde o veículo aponta
+  const segPath=(rev,fwd,revFirst)=>{const A=chaikin(rev,3),B=chaikin(fwd,3),pts=revFirst?A.concat(B.slice(1)):B.concat(A.slice(1));let L=0;const acc=[0];for(let i=1;i<pts.length;i++){L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);acc.push(L)}
+   let Lr=0;for(let i=1;i<A.length;i++)Lr+=Math.hypot(A[i][0]-A[i-1][0],A[i][1]-A[i-1][1]);const cut=revFirst?Lr:L-Lr;return{pts,L,cut,revFirst}};
+  const segPos=(sp,t)=>{const q=pathPos(sp.pts,t),d=Math.max(0,Math.min(1,t))*sp.L,rv=sp.revFirst?d<sp.cut:d>sp.cut;if(rv){q.a+=Math.PI;q.rev=1}return q};
+  const SPC=new Map(),SPm=(k,f)=>{let r=SPC.get(k);if(!r){r=f();if(SPC.size>120)SPC.clear();SPC.set(k,r)}return r};
+  DLV.forEach(v=>{const sl=DSLOT(v),AZ=24.2,sx=sl.x,sz=sl.z;let sp=null;
+   if(v.st==='go')sp=SPm('g'+v.k+v.i,()=>v.k==='cam'?segPath([[sx,sz],[sx,sz]],[[sx,sz],[sx,34.6],[sx+2,35.6],[LD_GO,35.6],[LD_GO,ROAD_OUT],[110,ROAD_OUT]],true)
+     :segPath([[sx,sz],[sx,AZ],[sx-2.2,AZ]],[[sx-2.2,AZ],[LD_GO,AZ],[LD_GO,ROAD_OUT],[110,ROAD_OUT]],true));
+   else if(v.st==='back')sp=SPm('b'+v.k+v.i,()=>v.k==='cam'?segPath([[sx-2.6,36.2],[sx-.4,35.2],[sx,33.6],[sx,sz]],[[110,ROAD_BK],[LD_BK,ROAD_BK],[LD_BK,36.2],[sx-2.6,36.2]],false)
+     :segPath([[sz,sz],[sz,sz]].map(()=>[sx,sz]),[[110,ROAD_BK],[LD_BK,ROAD_BK],[LD_BK,AZ],[sx+2.2,AZ],[sx,AZ],[sx,sz]],false));
+   const mv=!!sp,pts=sp?sp.pts:null;let q;
+   if(mv)q=segPos(sp,ease(v.t/5));else if(v.st==='away')q={x:110,z:ROAD_OUT,a:0};else q={x:sx,z:sz,a:sl.a};
    const mk=v.k==='moto'?()=>makeMoto(pick(['#e8453c','#2f9e5b'])):v.k==='carro'?()=>{const c=makeCar('#ffffff',{van:1});const t=plane(1.6,.5,textTex('ENTREGA','#e8453c','#ffffff',256,64),false);t.position.set(0,.7,.86);c.add(t);return c}:()=>{const t=makeBoxTruck({len:3.2,brand:'ENTREGAS'});t.scale.setScalar(.72);return t};
    E.push({id:v.id,ent:v,kind:v.k,mv,pts,dur:5,q,vis:v.st!=='away',mk})});
   // 2) não atravessar outro veículo: espera quem está na frente; no estacionamento e no pátio passa um de cada vez
@@ -1502,7 +1518,7 @@ function build3D(){
    if(block){e.ent.t=Math.max(0,e.ent.t-dt);e.wait=true}else if((e.ent.wt||0)>0)e.ent.wt=Math.max(0,e.ent.wt-dt*2)});
   // 3) desenhar
   E.forEach(e=>{const o=get(e.id,e.mk);o.visible=e.vis!==false;
-   if(e.kind==='cam'){o.position.set(e.q.x,0,e.q.z);o.rotation.y=-e.q.a;if(e.mv&&!e.wait&&o.userData.spin)o.userData.spin(dt*6)}
+   if(e.kind==='cam'){o.position.set(e.q.x,0,e.q.z);const u=o.userData;let ry=-e.q.a;if(u.ry==null)u.ry=ry;let d=ry-u.ry;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;u.ry+=d*Math.min(1,dt*12);o.rotation.y=u.ry;if(e.mv&&!e.wait&&u.spin)u.spin((e.q.rev?-1:1)*dt*6)}
    else drive(o,e.q,dt,e.mv&&!e.wait,e.kind==='moto'?'moto':'car');
    if(e.kind==='car'&&e.mv&&e.q.z>33&&e.q.z<41)armUp=true;
    if(e.kind!=='car'){const v=e.ent;if(v.k!=='cam'&&!o.userData.box){const b=mesh(box(.5,.35,.5),'#c98a4a',v.k==='moto'?-.55:-.9,v.k==='moto'?1.5:1.6,0);o.add(b);o.userData.box=b}
