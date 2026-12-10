@@ -61,8 +61,11 @@ let G=null;try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!G)G={coins:0,served:0};
 // INSUMOS: os que vêm da fazenda (farm = índice no galpão da fazenda) e os que vêm do fornecedor. A água é encanada (grátis).
 // preço do fornecedor: ~28% do preço de venda do produto final no mercado
-const RAW=[{n:'Trigo',col:'#e0b84a',farm:1,price:1.4},{n:'Leite cru',col:'#f4f4f4',farm:3,price:1.7},{n:'Carne bruta',col:'#b5403f',farm:4,price:3.4},{n:'Cereal',col:'#f2c230',farm:2,price:1.9},
- {n:'Açúcar',col:'#ffffff',price:.9},{n:'Chocolate',col:'#5a3420',price:1.9},{n:'Xarope de guaraná',col:'#8b1e1e',price:1.2},{n:'Limpeza a granel',col:'#7a6fd6',price:2.5}];
+// cada insumo tem uma COR; a boca da máquina que usa o insumo é pintada da mesma cor
+const RAW=[{n:'Trigo',col:'#f08c1a',cor:'laranja',farm:1,price:1.4},{n:'Leite cru',col:'#2f86e0',cor:'azul',farm:3,price:1.7},{n:'Carne bruta',col:'#d63b3b',cor:'vermelha',farm:4,price:3.4},{n:'Milho',col:'#f5d31e',cor:'amarela',farm:2,price:1.9},
+ {n:'Açúcar',col:'#ffffff',cor:'branca',farm:5,price:.9},{n:'Chocolate',col:'#6b3a1e',cor:'marrom',farm:6,price:1.9},{n:'Xarope de guaraná',col:'#22a845',cor:'verde',farm:7,price:1.2},{n:'Base de sabão',col:'#9b6fe8',cor:'roxa',farm:8,price:2.5}];
+// preço de venda no atacado (por unidade) — a fábrica também dá lucro
+const WHOLE=[3,3.6,7,4.2,6,4.8,8.4,5.4];
 // MÁQUINAS: receita = lista de insumos (1 de cada faz 1 produto). água = usa água encanada.
 const MACH=[
  {n:'Padaria',rec:[0],agua:1,out:0,col:'#d9963f',cost:0},
@@ -121,6 +124,7 @@ const PADS=[
  {k:'ops',x:-4.2,z:14.4,w:3.2,h:2.6,label:'Operários',titles:['Contratar operário','2º operário','3º operário','4º operário','5º operário','6º operário','7º operário','8º operário'],max:8,cost:l=>[500,1100,2200,4000,6000,8500,11000,14000][l]},
  {k:'speed',x:-.6,z:14.4,w:3.2,h:2.6,label:'Máquinas rápidas',titles:['Máquinas nível 2','Máquinas nível 3'],max:2,cost:l=>[1200,3000][l]},
  {k:'ship',x:42,z:11.4,w:3.4,h:2.6,label:'Enviar ao mercado'},
+ {k:'whole',x:42,z:14.6,w:3.4,h:2.6,label:'Vender no atacado'},
  {k:'ger',x:3,z:14.4,w:3.2,h:2.6,label:'Gerente de expedição',titles:['Gerente de expedição'],max:1,cost:()=>30000}];
 const expPad=()=>({x:MX(B.mach)-1.6,z:4.8,w:3.2,h:3});
 
@@ -144,8 +148,8 @@ function orderFarm(){if(INT.st!=='away')return float(-11,14,'Já tem um caminhã
  usedRaw().forEach(r=>{if(RAW[r].farm==null)return;const q=Math.min((F.st&&F.st[RAW[r].farm])||0,60);if(q>0){F.st[RAW[r].farm]-=q;load[r]=q;n+=q}});
  if(!n)return float(-11,14,'A fazenda não tem produção pronta para a fábrica','#c0392b');INT.st='coming';INT.t=0;INT.load=load;INT.from='fazenda';INT.bay=(INT.bay+1)%4;float(-11,14,'Caminhão da fazenda a caminho');save()}
 function orderSupply(){if(INT.st!=='away')return float(-8,14,'Já tem um caminhão a caminho','#c0392b');const load=Array(NR).fill(0);let cost=0;
- usedRaw().forEach(r=>{if(RAW[r].farm!=null&&farmOwn())return;const q=20*MACH.slice(0,B.mach).filter(m=>m.rec.includes(r)).length;load[r]=q;cost+=q*(RAW[r].price||3)});cost=Math.round(cost);
- if(!cost)return float(-8,14,'Tudo que você usa vem da fazenda','#c0392b');if(G.coins<cost)return float(-8,14,'Custa $'+cost.toLocaleString('pt-BR')+': sem dinheiro','#c0392b');
+ const Fs=(G.farm&&G.farm.st)||[];usedRaw().forEach(r=>{if(farmOwn()&&(Fs[RAW[r].farm]||0)>=10)return;const q=20*MACH.slice(0,B.mach).filter(m=>m.rec.includes(r)).length;load[r]=q;cost+=q*(RAW[r].price||3)});cost=Math.round(cost);
+ if(!cost)return float(-8,14,'A fazenda tem tudo: peça da fazenda','#c0392b');if(G.coins<cost)return float(-8,14,'Custa $'+cost.toLocaleString('pt-BR')+': sem dinheiro','#c0392b');
  G.coins-=cost;INT.st='coming';INT.t=0;INT.load=load;INT.from='fornecedor';INT.bay=(INT.bay+1)%4;float(-8,14,'Pedido feito: -$'+cost.toLocaleString('pt-BR'));save()}
 // transporte de caixas (jogador e operários)
 function takeRaw(o,r,max){const c=o.carry;if(c.n>0&&!(c.t==='raw'&&c.k===r))return false;const n=Math.min(max-c.n,B.raw[r]);if(n<=0)return false;B.raw[r]-=n;c.t='raw';c.k=r;c.n+=n;return true}
@@ -155,6 +159,9 @@ function dropExp(o){const c=o.carry;if(c.t!=='out'||c.n<=0)return false;B.out[c.
 function ship(){if(OUTT.st!=='dock')return float(EXP.x+1.7,EXP.z+8,'O caminhão ainda está na estrada','#c0392b');if(!G.dep)G.dep=[];let sent=0;
  OUT.forEach((o,k)=>{const mx=Math.round(o.md*[1,1.5,2][G.big||0]),room=Math.max(0,mx-(G.dep[o.mk]||0)),n=Math.min(B.out[k],room);B.out[k]-=n;G.dep[o.mk]=(G.dep[o.mk]||0)+n;sent+=n});
  if(!sent)return float(EXP.x+1.7,EXP.z+8,'Nada pronto na expedição (ou mercado cheio)','#c0392b');OUTT.st='loading';OUTT.t=0;OUTT.n=sent;save()}
+function sellWhole(silent){if(OUTT.st!=='dock'){if(!silent)float(EXP.x+1.7,EXP.z+8,'O caminhão ainda está na estrada','#c0392b');return false}let v=0,n=0;
+ OUT.forEach((o,k)=>{const q=B.out[k];if(q>0){v+=q*WHOLE[k];n+=q;B.out[k]=0}});if(!n){if(!silent)float(EXP.x+1.7,EXP.z+11,'Nada pronto na expedição','#c0392b');return false}
+ v=Math.round(v);OUTT.st='loading';OUTT.t=0;OUTT.n=n;OUTT.cash=v;B.earn=(B.earn||0)+v;save();return true}
 function update(dt){T+=dt;frameN++;
  // máquinas: 1 de cada insumo da receita = 1 produto
  for(let i=0;i<B.mach;i++){const q=B.inq[i];if(q.every(v=>v>0)&&B.buf[i]<BUFMAX){B.mt[i]+=dt;if(B.mt[i]>=procT()){B.mt[i]=0;for(let j=0;j<q.length;j++)q[j]--;B.buf[i]++}}else B.mt[i]=0}
@@ -164,7 +171,7 @@ function update(dt){T+=dt;frameN++;
  else if(INT.st==='leaving'){INT.t+=dt;if(INT.t>=T_LV)INT.st='away'}
  // caminhão de entrega ao mercado
  if(OUTT.st==='loading'){OUTT.t+=dt;if(OUTT.t>=2.2){OUTT.st='going';OUTT.t=0}}
- else if(OUTT.st==='going'){OUTT.t+=dt;if(OUTT.t>=T_GO){OUTT.st='back';OUTT.t=0;OUTT.bay=(OUTT.bay+1)%4;float(EXP.x+1.7,EXP.z+8,'+'+OUTT.n+' produtos entregues no mercado!')}}
+ else if(OUTT.st==='going'){OUTT.t+=dt;if(OUTT.t>=T_GO){OUTT.st='back';OUTT.t=0;OUTT.bay=(OUTT.bay+1)%4;if(OUTT.cash){G.coins+=OUTT.cash;float(EXP.x+1.7,EXP.z+8,'+$'+OUTT.cash.toLocaleString('pt-BR')+' do atacado!','#1f8a3a');OUTT.cash=0;save()}else float(EXP.x+1.7,EXP.z+8,'+'+OUTT.n+' produtos entregues no mercado!')}}
  else if(OUTT.st==='back'){OUTT.t+=dt;if(OUTT.t>=T_BK){OUTT.st='dock';OUTT.t=0}}
  // jogador
  let ix=0,iz=0;if(J.on){ix=J.dx/48;iz=J.dy/48}if(K['arrowleft']||K['a'])ix-=1;if(K['arrowright']||K['d'])ix+=1;if(K['arrowup']||K['w'])iz-=1;if(K['arrowdown']||K['s'])iz+=1;
@@ -172,21 +179,22 @@ function update(dt){T+=dt;frameN++;
  P.x=Math.max(-13.5,Math.min(46,P.x));P.z=Math.max(.5,Math.min(17.5,P.z));
  for(let i=0;i<B.mach;i++){const r={x:MX(i)-1.6,z:4.5,w:3.2,h:3.8};if(inR(P,r)){P.z=P.z<6.4?4.5:8.3}}
  RAWZ.forEach((z,r)=>{if(inR(P,z)&&hold('raw'+r,dt,.25))takeRaw(P,r,capC())});
- for(let i=0;i<B.mach;i++){if(inR(P,MIN(i))&&P.carry.t==='raw'&&hold('in'+i,dt,.3)){if(putIn(P,i))float(MX(i),3,'Insumo na '+MACH[i].n);else float(MX(i),3,MACH[i].n+' usa: '+MACH[i].rec.map(r=>RAW[r].n).join(' + '),'#c0392b')}
+ for(let i=0;i<B.mach;i++){if(inR(P,MIN(i))&&P.carry.t==='raw'&&hold('in'+i,dt,.3)){if(putIn(P,i))float(MX(i),3,'Insumo na '+MACH[i].n);else float(MX(i),3,'Aqui não! Procure a boca '+RAW[P.carry.k].cor,'#c0392b')}
   if(inR(P,MOUTZ(i))&&hold('out'+i,dt,.25))takeOut(P,i,capC())}
  if(inR(P,EXP)&&hold('exp',dt,.2))dropExp(P);
  for(const p of PADS){if(!inR(P,p))continue;
   if(p.max!=null){const lv=B[p.k]||0;if(lv>=p.max)continue;if(pay(B.padPaid,p.k,p.cost(lv),dt)){B.padPaid[p.k]=0;B[p.k]=lv+1;float(p.x+1.6,p.z,p.titles[lv]+'!');save()}}
   else if(p.k==='farm'){if(hold('farm',dt,.7)){if(farmOwn())orderFarm();else float(p.x+1.6,p.z,'Você ainda não tem fazenda','#c0392b')}}
   else if(p.k==='supply'){if(hold('supply',dt,.7))orderSupply()}
-  else if(p.k==='ship'){if(hold('ship',dt,.7))ship()}}
+  else if(p.k==='ship'){if(hold('ship',dt,.7))ship()}
+  else if(p.k==='whole'){if(hold('whole',dt,.7))sellWhole()}}
  {const e=expPad();if(inR(P,e)){if(B.mach<NM){const c=MACH[B.mach].cost;if(pay(B,'expPaid',c,dt)){B.expPaid=0;B.mach++;float(e.x+1.6,e.z,'Nova máquina: '+MACH[B.mach-1].n+'!');save()}}
   else if(!farmOwn()){if(pay(B,'farmPaid',FARM_COST,dt)){B.farmPaid=0;if(!G.farm)G.farm={};G.farm.own=1;float(e.x+1.6,e.z,'Fazenda comprada!');save();document.getElementById('farmB').hidden=false}}}}
  // gerente de expedição: pede insumos e manda o caminhão ao mercado sozinho
  if(B.ger){gerT+=dt;if(gerT>4){gerT=0;
-  if(OUTT.st==='dock'&&B.out.reduce((a,b)=>a+b,0)>=10)ship();
+  if(OUTT.st==='dock'&&B.out.reduce((a,b)=>a+b,0)>=10){const full=OUT.every((o,k)=>!B.out[k]||(G.dep&&(G.dep[o.mk]||0)>=Math.round(o.md*[1,1.5,2][G.big||0])*.9));if(full)sellWhole(true);else ship()}
   if(INT.st==='away'){const need=usedRaw().some(r=>B.raw[r]<15);if(need){const F=G.farm,farmHas=farmOwn()&&F&&F.st&&usedRaw().some(r=>RAW[r].farm!=null&&(F.st[RAW[r].farm]||0)>0);
-   if(farmHas&&usedRaw().some(r=>RAW[r].farm!=null&&B.raw[r]<15))orderFarm();else if(usedRaw().some(r=>(RAW[r].farm==null||!farmOwn())&&B.raw[r]<15))orderSupply()}}}}
+   if(farmHas&&usedRaw().some(r=>RAW[r].farm!=null&&B.raw[r]<15))orderFarm();else if(usedRaw().some(r=>B.raw[r]<15))orderSupply()}}}}
  // operários
  while(OPS.length<(B.ops||0)){const k=OPS.length;OPS.push({x:-4+k,z:12,mv:false,carry:{t:'',k:-1,n:0},id:'op'+k,tgt:null,t:0,path:null})}
  OPS.forEach((o,k)=>{
@@ -206,12 +214,12 @@ function update(dt){T+=dt;frameN++;
   o.mv=false;o.t+=dt;if(o.t>.45){o.t=0;if(t.a==='exp')dropExp(o);else if(t.a==='in')putIn(o,t.i);else if(t.a==='out')takeOut(o,t.i,8);else if(t.a==='raw')takeRaw(o,t.r,8);o.tgt=null;o.path=null}});
  // dica
  let h='';const c=P.carry;
- if(c.t==='raw')h='Leve '+RAW[c.k].n.toLowerCase()+' até a entrada (lado de cima) da máquina que usa esse insumo.';
+ if(c.t==='raw'){const ms=MACH.slice(0,B.mach).filter(m=>m.rec.includes(c.k));h=ms.length?'Leve '+RAW[c.k].n.toLowerCase()+' até a boca '+RAW[c.k].cor+' da máquina '+ms.map(m=>m.n).join(' ou ')+'. A seta mostra onde.':'Nenhuma máquina sua usa '+RAW[c.k].n.toLowerCase()+' ainda. Toque em Soltar para guardar.'}
  else if(c.t==='out')h='Leve os produtos até a Expedição, à direita.';
  else if(INT.st!=='away')h='O caminhão está descarregando os insumos no recebimento.';
  else if(B.raw.every(v=>!v)&&B.inq.every(q=>q.every(v=>!v)))h=farmOwn()?'Peça insumos: "Pedir da fazenda" e "Comprar do fornecedor" (açúcar, chocolate, xarope, limpeza).':'Peça insumos: pise em "Comprar do fornecedor".';
  else if(B.buf.some((v,i)=>i<B.mach&&v>0))h='Produto pronto! Pegue na saída da máquina (lado de baixo).';
- else if(B.out.some(v=>v>0))h='Pise em "Enviar ao mercado": o caminhão leva tudo para o estoque do mercado.';
+ else if(B.out.some(v=>v>0))h='"Enviar ao mercado" abastece seu mercado. "Vender no atacado" vira dinheiro na hora.';
  else h='Pegue um insumo nos paletes, à esquerda, e coloque na máquina certa.';
  if(h!==hintText){hintText=h;document.getElementById('hintT').textContent=h}
  fl.forEach(f=>{f.t-=dt;f.h+=dt*.9});fl=fl.filter(f=>f.t>0);
@@ -339,17 +347,61 @@ function start3D(){
  for(let i=0;i<=NM;i++){const s=mesh(box(.12,.01,13),'#f2c230',MX(i)-2.5,.012,7.5,{noCast:true});scene.add(s)}
  // recebimento: paletes
  const rawGrp=RAWZ.map((z,r)=>{const g=new THREE.Group();g.position.set(z.x+1.4,0,z.z+1.4);g.add(mesh(box(2.5,.18,2.5),'#a87b4f',0,.09,0));const pile=new THREE.Group();g.add(pile);scene.add(g);
-  const lb=label(RAW[r].n,'rgba(255,255,255,.92)','#173a2c',2.4,.55);lb.position.set(z.x+1.4,2.3,z.z+1.4);scene.add(lb);return{g,pile,key:''}});
- // máquinas
+  const lb=label(RAW[r].n,RAW[r].col,r===4||r===3?'#173a2c':'#ffffff',2.4,.55);lb.position.set(z.x+1.4,2.3,z.z+1.4);scene.add(lb);
+  const rg=new THREE.Mesh(new THREE.RingGeometry(1.45,1.7,4,1),new THREE.MeshBasicMaterial({color:RAW[r].col,transparent:true,opacity:.95,depthWrite:false}));rg.rotation.set(-Math.PI/2,0,Math.PI/4);rg.position.y=.02;g.add(rg);
+  if(r===4){const rb=new THREE.Mesh(new THREE.RingGeometry(1.7,1.76,4,1),new THREE.MeshBasicMaterial({color:'#8a8a8a',depthWrite:false}));rb.rotation.set(-Math.PI/2,0,Math.PI/4);rb.position.y=.021;g.add(rb)}
+  return{g,pile,key:''}});
+ // máquinas: corpo de aço, boca(s) com a COR do insumo, esteira de saída com produto correndo, chaminé com fumaça e torre de luz
+ const beltT=ctex(64,64);{const x=beltT.x;x.fillStyle='#2b2f35';x.fillRect(0,0,64,64);x.fillStyle='#3a4048';for(let k=0;k<4;k++)x.fillRect(0,k*16,64,7);beltT.t.wrapS=beltT.t.wrapT=THREE.RepeatWrapping;beltT.t.repeat.set(1,3);beltT.t.needsUpdate=true}
+ const beltMat=new THREE.MeshStandardMaterial({map:beltT.t,roughness:.8});
+ const smokeTex=ctex(64,64);{const x=smokeTex.x,gr=x.createRadialGradient(32,32,2,32,32,30);gr.addColorStop(0,'rgba(240,240,240,.95)');gr.addColorStop(1,'rgba(240,240,240,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);smokeTex.t.needsUpdate=true}
+ const steel=M('#c3cad1',{roughness:.35,metalness:.55}),steelD=M('#7b858f',{roughness:.4,metalness:.5}),darkM=M('#2b2f35',{roughness:.6});
  const machV=MACH.map((m,i)=>{const g=new THREE.Group();g.position.set(MX(i),0,6.3);
-  g.add(mesh(box(3,1.8,3.2),'#6f7a85',0,.9,0));g.add(mesh(box(3.1,.25,3.3),m.col,0,1.9,0));
-  const chim=mesh(cyl(.25,.3,1.3),'#4a525a',.9,2.6,-.8);g.add(chim);
-  const belt=mesh(box(1.8,.5,1.2),'#333a40',0,.25,-2.2);g.add(belt);const belt2=mesh(box(1.8,.5,1.2),'#333a40',0,.25,2.2);g.add(belt2);
-  const lamp=mesh(sph(.18),new THREE.MeshBasicMaterial({color:'#2fd06b'}),-.9,2.2,.9);g.add(lamp);
-  const inPile=new THREE.Group();inPile.position.set(0,.5,-2.2);g.add(inPile);const outPile=new THREE.Group();outPile.position.set(0,.5,2.2);g.add(outPile);
-  const lb=label(m.n,'rgba(255,255,255,.92)','#173a2c',2.6,.6);lb.position.set(0,3.3,0);g.add(lb);
-  const st=ctex(512,96),ss=sprite(st,3.2,.6);ss.position.set(0,2.75,0);g.add(ss);
-  scene.add(g);return{g,lamp,inPile,outPile,st,belt,belt2}});
+  g.add(mesh(box(3.2,.18,3.6),M('#5c646c'),0,.09,0,{recv:true}));
+  for(const x of[-1.1,1.1])for(const z of[-1.1,1.1])g.add(mesh(cyl(.09,.11,.35,10),steelD,x,.35,z));
+  const body=new THREE.Group();g.add(body);
+  body.add(mesh(box(2.6,1.3,2.3),steel,0,1.15,0));
+  // faixa do topo pintada com a(s) cor(es) dos insumos: máquina 'branca', 'marrom'...
+  m.rec.forEach((r,j)=>{const n=m.rec.length,w=2.64/n;body.add(mesh(box(w,.26,2.34),M(RAW[r].col,{roughness:.4}),-1.32+w*(j+.5),1.68,0))});
+  m.rec.forEach((r,j)=>{const n=m.rec.length,w=2.3/n;body.add(mesh(box(w,.12,2.0),M(RAW[r].col,{roughness:.5}),-1.15+w*(j+.5),1.87,.05))});body.add(mesh(box(2.66,.08,.06),M(m.col),0,.62,1.17));
+  const win=mesh(box(1.2,.55,.04),new THREE.MeshStandardMaterial({color:'#9fd3ec',roughness:.05,metalness:.2,transparent:true,opacity:.75}),-.3,1.1,1.17,{noCast:true});body.add(win);
+  const gear=mesh(new THREE.TorusGeometry(.18,.05,6,10),M('#f2c230',{metalness:.4}),-.3,1.1,1.05);body.add(gear);
+  const pan=new THREE.Group();pan.position.set(.85,1.05,1.18);body.add(pan);pan.add(mesh(box(.55,.45,.06),darkM,0,0,0));
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(.4,.18),new THREE.MeshBasicMaterial({color:'#38d27a'}));scr.position.set(0,.08,.035);pan.add(scr);
+  ['#e8453c','#f2c230','#2fd06b'].forEach((c,q)=>pan.add(mesh(cyl(.035,.035,.04,10),M(c),-.12+q*.12,-.12,.04).rotateX(Math.PI/2)));
+  // bocas (funis) no lado de entrada, pintadas com a cor de cada insumo
+  const hops=[];const nr=m.rec.length;m.rec.forEach((r,j)=>{const hx=nr===1?0:(j?.62:-.62),c=RAW[r].col;
+   const h=new THREE.Group();h.position.set(hx,1.9,-.55);g.add(h);
+   const fun=mesh(new THREE.CylinderGeometry(nr===1?.8:.56,.24,.9,4,1,true),M(c,{roughness:.35,side:THREE.DoubleSide}),0,.37,0);fun.rotation.y=Math.PI/4;h.add(fun);
+   fun.position.y=.45;h.add(mesh(new THREE.TorusGeometry(nr===1?.57:.4,.05,6,4),r===4?M('#9aa4ad',{metalness:.5}):M('#ffffff'),0,.9,0).rotateX(Math.PI/2).rotateZ(Math.PI/4));
+   // marca colorida no chão onde se entrega
+   const dT=ctex(256,256);{const x=dT.x;x.fillStyle=c;x.beginPath();x.arc(128,128,124,0,7);x.fill();x.font=FONT(RAW[r].n.length>8?40:50);x.fillStyle=r===4||r===3?'#173a2c':'#ffffff';x.textAlign='center';x.textBaseline='middle';x.fillText(RAW[r].n.split(' ')[0].toUpperCase(),128,132);dT.t.needsUpdate=true}
+   const disc=new THREE.Mesh(new THREE.CircleGeometry(nr===1?1.05:.72,28),new THREE.MeshBasicMaterial({color:'#ffffff',map:dT.t,transparent:true,opacity:.85,depthWrite:false}));disc.rotation.x=-Math.PI/2;disc.position.set(MX(i)+hx*(nr===1?1:1.25),.018,3.25);scene.add(disc);
+   const brd=new THREE.Mesh(new THREE.RingGeometry(nr===1?1.05:.72,nr===1?1.15:.8,28),new THREE.MeshBasicMaterial({color:r===4?'#8a9099':'#ffffff',transparent:true,opacity:.9,depthWrite:false}));brd.rotation.x=-Math.PI/2;brd.position.copy(disc.position);brd.position.y=.019;scene.add(brd);
+   const inP=new THREE.Group();inP.position.set(hx+(nr===1?-.95:0)*0,.2,-1.55);inP.scale.setScalar(nr===1?1:.8);g.add(inP);
+   hops.push({h,r,disc,inP})});
+  // chaminé + fumaça
+  const chim=new THREE.Group();chim.position.set(1.05,1.9,-.55);g.add(chim);chim.add(mesh(cyl(.17,.2,1.5,12),steelD,0,.75,0));chim.add(mesh(cyl(.22,.22,.12,12),darkM,0,1.5,0));
+  const puffs=[];for(let q=0;q<6;q++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex.t,transparent:true,depthWrite:false,opacity:0}));sp.position.set(1.05,3.5,-.55);g.add(sp);puffs.push({sp,t:q/6})}
+  // torre de luz (vermelho / amarelo / verde)
+  const tw=new THREE.Group();tw.position.set(-1.2,1.75,.95);g.add(tw);tw.add(mesh(cyl(.03,.03,.5,8),darkM,0,.25,0));
+  const lights=['#e8453c','#f5a623','#2fd06b'].map((c,q)=>{const lm=new THREE.MeshBasicMaterial({color:'#333'});const lmM=new THREE.Mesh(cyl(.1,.1,.14,12),lm);lmM.position.y=.55+q*.15;tw.add(lmM);return{lm,c}});
+  tw.add(mesh(cyl(.1,.1,.03,12),darkM,0,.98,0));
+  // esteira de saída
+  const conv=new THREE.Group();conv.position.set(0,0,1.15);g.add(conv);
+  conv.add(mesh(box(1.1,.08,2.1),steelD,0,.62,1.05));const belt=new THREE.Mesh(box(.95,.03,2.1),beltMat);belt.position.set(0,.68,1.05);belt.receiveShadow=true;conv.add(belt);
+  for(const x of[-.52,.52])conv.add(mesh(box(.06,.12,2.15),M('#f2c230'),x,.72,1.05));
+  for(const z of[.15,1.95])for(const x of[-.45,.45])conv.add(mesh(box(.07,.62,.07),steelD,x,.31,z));
+  const rider=new THREE.Group();rider.position.set(0,.7,0);conv.add(rider);
+  const tray=new THREE.Group();tray.position.set(0,0,3.05);g.add(tray);tray.add(mesh(box(1.7,.5,1.2),M('#8d949c',{metalness:.3,roughness:.5}),0,.25,0));tray.add(mesh(box(1.76,.08,1.26),M('#f2c230'),0,.52,0));
+  const outPile=new THREE.Group();outPile.position.set(0,.56,0);outPile.scale.setScalar(.8);tray.add(outPile);
+  const ready=label('PRONTO!','#2fd06b','#fff',1.6,.42);ready.position.set(0,1.5,3.6);g.add(ready);ready.visible=false;
+  const lb=label(m.n,'rgba(255,255,255,.95)','#173a2c',2.6,.6);lb.position.set(0,2.75,1.7);g.add(lb);
+  const st=ctex(512,96),ss=sprite(st,3.2,.6);ss.position.set(0,2.25,1.75);g.add(ss);
+  // seta que aparece quando você carrega o insumo certo
+  const arrow=new THREE.Group();arrow.add(mesh(new THREE.ConeGeometry(.5,.9,14),M('#ffffff'),0,0,0).rotateX(Math.PI));{const ol=new THREE.Mesh(new THREE.ConeGeometry(.5,.9,14),new THREE.MeshBasicMaterial({color:'#173a2c',side:THREE.BackSide}));ol.scale.setScalar(1.14);ol.rotation.x=Math.PI;arrow.add(ol)}arrow.visible=false;scene.add(arrow);
+  const pulse=new THREE.Mesh(new THREE.RingGeometry(1.2,1.42,32),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.9,depthWrite:false}));pulse.rotation.x=-Math.PI/2;pulse.position.set(MX(i),.025,3.25);pulse.visible=false;scene.add(pulse);
+  scene.add(g);return{g,body,gear,scr,hops,puffs,lights,rider,outPile,ready,st,arrow,pulse}});
  const lockT=ctex(256,256),lockM=plane(3,3,lockT);scene.add(lockM);
  // expedição
  const expT=ctex(256,512),expM=plane(EXP.w,EXP.h,expT);expM.position.set(EXP.x+EXP.w/2,.03,EXP.z+EXP.h/2);scene.add(expM);
@@ -368,6 +420,33 @@ function start3D(){
   x.setLineDash([16,10]);x.strokeStyle=state==='act'?'#2f7fd1':'#3fae78';x.lineWidth=7;rrect(x,16,16,w-32,h-34,18);x.stroke();x.setLineDash([]);
   x.textAlign='center';x.textBaseline='middle';x.font=FONT(title.length>14?21:26);x.fillStyle='#1d5a3f';x.fillText(title,w/2,h*.36);x.font=FONT(state==='act'?26:38);x.fillStyle=state==='act'?'#2f5fa8':'#b07400';x.fillText(price,w/2,h*.66);pd.T.t.needsUpdate=true}
  const padsM=PADS.map(p=>{const pd=padMesh(p.w,p.h);pd.m.position.set(p.x+p.w/2,.03,p.z+p.h/2);return pd});
+ // ---------- itens com cara de verdade ----------
+ const IT={},RH=[.25,.4,.13,.25,.25,.12,.3,.24];
+ function rawProto(r){if(IT['r'+r])return IT['r'+r];const g=new THREE.Group(),c=RAW[r].col;
+  if(r===0||r===3){const sk=mesh(new THREE.CapsuleGeometry(.12,.2,4,10),M(r===0?'#d8bc86':'#efe3a8',{roughness:.95}),0,.12,0);sk.rotation.z=Math.PI/2;sk.scale.set(1,1.55,1.3);g.add(sk);
+   g.add(mesh(box(.2,.13,.005),M(c),0,.13,.155,{noCast:true}));g.add(mesh(cyl(.03,.05,.06,8),M('#b89c66'),.23,.13,0).rotateZ(Math.PI/2))}
+  else if(r===1){g.add(mesh(cyl(.13,.15,.3,16),M('#d7dde3',{roughness:.25,metalness:.6}),0,.15,0));g.add(mesh(cyl(.08,.13,.06,16),M('#d7dde3',{roughness:.25,metalness:.6}),0,.33,0));
+   g.add(mesh(cyl(.085,.085,.04,16),M('#9aa4ad',{metalness:.6,roughness:.3}),0,.38,0));g.add(mesh(cyl(.152,.152,.05,16),M(c),0,.2,0));
+   for(const x of[-.15,.15])g.add(mesh(box(.03,.05,.08),M('#9aa4ad',{metalness:.6}),x,.3,0))}
+  else if(r===2){g.add(mesh(box(.4,.1,.3),M('#eef6fb',{roughness:.35}),0,.05,0));g.add(mesh(box(.3,.02,.2),M('#c23a3a',{roughness:.4}),0,.105,0));g.add(mesh(box(.12,.022,.06),M('#e8f4ff'),-.12,.106,.1,{noCast:true}));
+   g.add(mesh(box(.402,.03,.302),M('#9fd0ee',{transparent:true,opacity:.55}),0,.09,0))}
+  else if(r===4){for(let q=0;q<4;q++){const x=(q%2-.5)*.19,z=((q>>1)-.5)*.13;g.add(mesh(box(.17,.23,.11),M('#fbfbf8',{roughness:.8}),x,.115,z));g.add(mesh(box(.172,.05,.112),M('#2f6fd1'),x,.17,z))}}
+  else if(r===5){g.add(mesh(box(.4,.08,.26),M('#5a2f17',{roughness:.45}),0,.04,0));for(let q=0;q<4;q++)g.add(mesh(box(.08,.025,.22),M('#6b3a1e',{roughness:.4}),-.15+q*.1,.09,0));g.add(mesh(box(.16,.085,.265),M('#d9a630',{metalness:.5,roughness:.3}),.13,.045,0))}
+  else if(r===6){for(let q=0;q<4;q++){const x=(q%2-.5)*.14,z=((q>>1)-.5)*.14;g.add(mesh(cyl(.055,.06,.22,12),M('#5a1212',{roughness:.15}),x,.11,z));g.add(mesh(cyl(.061,.061,.09,12),M(c),x,.12,z));g.add(mesh(cyl(.022,.03,.06,8),M('#5a1212',{roughness:.15}),x,.25,z));g.add(mesh(cyl(.025,.025,.025,8),M('#f2c230'),x,.29,z))}}
+  else{g.add(mesh(cyl(.15,.13,.2,18),M(c,{roughness:.35}),0,.1,0));g.add(mesh(cyl(.155,.155,.04,18),M('#ffffff',{roughness:.3}),0,.22,0));g.add(mesh(box(.16,.08,.005),M('#ffffff'),0,.1,.145,{noCast:true}))}
+  return IT['r'+r]=g}
+ const OUTMN=['loaf','carton','meat-raw',null,'candy-bar','soda-bottle','pizza-box',null],OUTMS=[.34,.3,.32,0,.26,.3,.34,0],OM={};let omOK=0;
+ OUTMN.forEach((n,k)=>{if(!n)return;loadGLB('models/',n).then(g=>{const sc=g.scene;sc.traverse(o=>{if(o.isMesh)o.castShadow=true});const b=new THREE.Box3().setFromObject(sc),sz=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),f=OUTMS[k]/Math.max(sz.x,sz.y,sz.z);
+  const w=new THREE.Group();sc.scale.setScalar(f);sc.position.set(-c.x*f,-b.min.y*f,-c.z*f);w.add(sc);OM[k]=w;omOK++;delete IT['o'+k]}).catch(()=>{})});
+ function outProto(k){if(IT['o'+k])return IT['o'+k];const g=new THREE.Group();
+  if(OM[k]){const a=OM[k].clone(true),b2=OM[k].clone(true);a.position.x=-.11;b2.position.x=.11;g.add(a,b2)}
+  else if(k===3){g.add(mesh(box(.22,.3,.08),M('#f5c518'),-.06,.15,0));g.add(mesh(box(.222,.08,.082),M('#e8453c'),-.06,.25,0));g.add(mesh(box(.22,.3,.08),M('#f5c518'),.18,.15,0));g.add(mesh(box(.222,.08,.082),M('#e8453c'),.18,.25,0))}
+  else if(k===7){for(const x of[-.1,.1]){g.add(mesh(cyl(.07,.08,.24,12),M('#9b6fe8',{roughness:.3}),x,.12,0));g.add(mesh(cyl(.03,.045,.05,8),M('#ffffff'),x,.265,0));g.add(mesh(box(.04,.06,.08),M('#f2c230'),x,.31,.02))}}
+  else g.add(mesh(box(.38,.26,.38),M(OUT[k].col),0,.13,0));
+  return IT['o'+k]=g}
+ const OH=[.2,.32,.12,.3,.1,.32,.12,.34];
+ function pileItems(grp,n,proto,h,maxShow,cols){const k=n+'|'+proto.uuid;if(grp.userData.k===k)return;grp.userData.k=k;while(grp.children.length)grp.remove(grp.children[0]);
+  const m=Math.min(n,maxShow||24),cc=cols||4;for(let q=0;q<m;q++){const b=proto.clone(true);b.position.set(((q%cc)-(cc-1)/2)*.46,Math.floor(q/(cc*3))*(h+.02),((Math.floor(q/cc)%3)-1)*.4);grp.add(b)}}
  // pilhas (caixinhas)
  function fillPile(grp,n,col,maxShow,cols){const k=n+'|'+col;if(grp.userData.k===k)return;grp.userData.k=k;while(grp.children.length)grp.remove(grp.children[0]);
   const m=Math.min(n,maxShow||24),cc=cols||4;for(let q=0;q<m;q++){const b=mesh(box(.38,.26,.38),col,((q%cc)-(cc-1)/2)*.42,.13+Math.floor(q/(cc*3))*.27,((Math.floor(q/cc)%3)-1)*.42);grp.add(b)}}
@@ -384,9 +463,9 @@ function start3D(){
   S.carry=new THREE.Group();S.carry.position.set(0,.95,.75);g.add(S.carry);S.key='';S.yaw=0;S.px=null;scene.add(g);return S}
  function syncChar(o,kind,dt){let S=chars.get(o.id);if(!S){S=makeChar(kind);chars.set(o.id,S)}S.seen=true;
   if(S.px!==null){const dx=o.x-S.px,dz=o.z-S.pz;if(dx*dx+dz*dz>1e-6){const a=Math.atan2(dx,dz);let d=a-S.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));S.yaw+=d*Math.min(1,dt*12)}}
-  S.px=o.x;S.pz=o.z;S.g.position.set(o.x,0,o.z);S.g.rotation.y=S.yaw;const c=o.carry,n=c.n,key=n?c.t+c.k+'|'+n:'';
+  S.px=o.x;S.pz=o.z;S.g.position.set(o.x,0,o.z);S.g.rotation.y=S.yaw;const c=o.carry,n=c.n,key=n?c.t+c.k+'|'+n+'|'+omOK:'';
   if(S.play){if(o.mv)S.play(kind==='me'?'sprint':'walk',1.1);else S.play('idle');S.mixer.update(dt)}
-  if(key!==S.key){S.key=key;while(S.carry.children.length)S.carry.remove(S.carry.children[0]);const col=c.t==='raw'?RAW[c.k].col:c.t==='out'?OUT[c.k].col:'#fff';for(let q=0;q<Math.min(n,16);q++)S.carry.add(mesh(box(.42,.22,.32),col,0,q*.23,0))}}
+  if(key!==S.key){S.key=key;while(S.carry.children.length)S.carry.remove(S.carry.children[0]);if(n){const pr=c.t==='raw'?rawProto(c.k):outProto(c.k),hh=(c.t==='raw'?RH[c.k]:OH[c.k])+.01;for(let q=0;q<Math.min(n,14);q++){const it=pr.clone(true);it.position.y=q*hh;S.carry.add(it)}}}}
  const flBox=document.getElementById('fls'),flEls=new Map(),tmp=new THREE.Vector3();
  const joy=document.getElementById('joy'),knob=document.getElementById('knob');
  function resize(){const w=game.clientWidth,h=game.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w/h<.7?42:32;camera.updateProjectionMatrix()}
@@ -395,10 +474,23 @@ function start3D(){
  function render(dt){
   camT.x+=(P.x-camT.x)*Math.min(1,dt*5);camT.z+=(P.z-camT.z)*Math.min(1,dt*5);
   camera.position.set(camT.x,23.5,camT.z+16.8);camera.lookAt(camT.x,0,camT.z+.6);sun.position.set(camT.x-7,18,camT.z+8);sun.target.position.set(camT.x,0,camT.z);
-  RAWZ.forEach((z,r)=>fillPile(rawGrp[r].pile,B.raw[r],RAW[r].col,36,4));
-  machV.forEach((v,i)=>{const on=i<B.mach;v.g.visible=on;if(!on)return;const run=B.inq[i].every(v=>v>0)&&B.buf[i]<BUFMAX;v.lamp.material.color.set(run?'#2fd06b':'#e8453c');v.g.children[0].position.y=.9+(run?Math.sin(T*30)*.02:0);
-   fillPile(v.inPile,B.inq[i].reduce((a,b)=>a+b,0),RAW[MACH[i].rec[0]].col,12,3);fillPile(v.outPile,B.buf[i],MACH[i].col,12,3);
-   const k=B.inq[i].join(',')+'|'+B.buf[i];if(v.st.key!==k){v.st.key=k;const x=v.st.x;x.clearRect(0,0,512,96);x.fillStyle='rgba(23,58,44,.85)';rrect(x,6,6,500,84,40);x.fill();x.font=FONT(28);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(MACH[i].rec.map((r,j)=>RAW[r].n.split(' ')[0]+' '+B.inq[i][j]).join(' · ')+(MACH[i].agua?' · água':'')+'  →  '+B.buf[i],256,50);v.st.t.needsUpdate=true}});
+  RAWZ.forEach((z,r)=>{rawGrp[r].pile.position.y=.18;pileItems(rawGrp[r].pile,B.raw[r],rawProto(r),RH[r],36,4)});
+  const cr=P.carry;
+  machV.forEach((v,i)=>{const on=i<B.mach;v.g.visible=on;v.hops.forEach(h=>h.disc.visible=on);v.pulse.visible=false;v.arrow.visible=false;if(!on)return;
+   const m=MACH[i],has=B.inq[i].every(q=>q>0),full=B.buf[i]>=BUFMAX,run=has&&!full,rd=B.buf[i]>0,pr=Math.min(1,(B.mt[i]||0)/procT());
+   // luzes: vermelho = falta insumo, amarelo girando = produzindo, verde piscando = produto pronto
+   v.lights[0].lm.color.set(!has?(Math.sin(T*6)>0?'#ff3b30':'#5a1a17'):'#3a2222');v.lights[1].lm.color.set(run?(Math.sin(T*10)>-.2?'#ffb020':'#6a4a10'):'#3a3322');v.lights[2].lm.color.set(rd?(Math.sin(T*7)>0?'#35ff7a':'#145a2c'):'#223a2a');
+   v.scr.material.color.set(run?'#38d27a':has?'#f5a623':'#e8453c');
+   v.body.position.y=run?Math.sin(T*38)*.012:0;v.gear.rotation.z+=run?dt*6:0;beltT.t.offset.y-=run?dt*.9:0;
+   v.puffs.forEach(pf=>{if(run){pf.t+=dt*.55;if(pf.t>1)pf.t-=1}const a=pf.t;pf.sp.position.set(1.05+Math.sin(a*5+i)*.15*a,3.5+a*2.2,-.55-a*.4);pf.sp.scale.setScalar(.35+a*1.1);pf.sp.material.opacity=run?(1-a)*.75:Math.max(0,pf.sp.material.opacity-dt)});
+   // produto andando na esteira
+   if(run){const pk='o'+m.out;if(v.rider.userData.k!==pk+omOK){v.rider.userData.k=pk+omOK;while(v.rider.children.length)v.rider.remove(v.rider.children[0]);v.rider.add(outProto(m.out).clone(true))}v.rider.visible=true;v.rider.position.z=.1+pr*1.9}else v.rider.visible=false;
+   pileItems(v.outPile,B.buf[i],outProto(m.out),OH[m.out],12,3);v.ready.visible=rd&&Math.sin(T*5)>-.3;v.ready.position.y=1.5+Math.sin(T*4)*.06;
+   v.hops.forEach((h,j)=>{pileItems(h.inP,B.inq[i][j],rawProto(h.r),RH[h.r],9,3);
+    const want=cr.t==='raw'&&cr.n>0&&cr.k===h.r;h.disc.material.opacity=want?.75+.25*Math.sin(T*8):(cr.t==='raw'&&cr.n>0?.35:.85);
+    if(want){v.arrow.visible=true;v.arrow.position.set(MX(i)+h.h.position.x,3.9+Math.abs(Math.sin(T*4))*.5,6.3+h.h.position.z);v.arrow.children[0].material=M(RAW[h.r].col===('#ffffff')?'#ffffff':RAW[h.r].col);
+     v.pulse.visible=true;v.pulse.position.x=MX(i)+h.h.position.x*(m.rec.length>1?1.25:1);v.pulse.material.color.set(RAW[h.r].col);const sc=1+.15*Math.sin(T*6);v.pulse.scale.set(sc*(m.rec.length>1?.68:1),sc*(m.rec.length>1?.68:1),1)}});
+   const k=B.inq[i].join(',')+'|'+B.buf[i];if(v.st.key!==k){v.st.key=k;const x=v.st.x;x.clearRect(0,0,512,96);x.fillStyle='rgba(23,58,44,.85)';rrect(x,6,6,500,84,40);x.fill();x.font=FONT(28);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(m.rec.map((r,j)=>RAW[r].n.split(' ')[0]+' '+B.inq[i][j]).join(' · ')+(m.agua?' · água':'')+'  →  '+B.buf[i],256,50);v.st.t.needsUpdate=true}});
   fillPile(expPile,B.out.reduce((a,b)=>a+b,0),'#c98a4a',36,4);
   // caminhões: chegam pela pista, passam da doca, param e entram de ré na porta; depois saem de frente
   {const ch=(pts,n)=>{let p=pts;for(let k=0;k<n;k++){const q=[p[0]];for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1];q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}q.push(p[p.length-1]);p=q}return p};
@@ -434,7 +526,8 @@ function start3D(){
     fork2.position.set(x,0,bz);fork2.rotation.y=0;const L=fork2.userData.load;if(ld&&!L.children.length)L.add(mesh(box(.9,.5,.9),'#c98a4a',0,.3,0));if(!ld&&L.children.length)L.remove(L.children[0])}}
   PADS.forEach((p,k)=>{const pd=padsM[k];if(p.max!=null){const lv=B[p.k]||0;if(lv>=p.max)drawPad(pd,p.label,'',0,'done');else{const c=p.cost(lv);drawPad(pd,p.titles[lv]||p.label,'$'+Math.ceil(c-(B.padPaid[p.k]||0)).toLocaleString('pt-BR'),(B.padPaid[p.k]||0)/c,'')}}
    else if(p.k==='farm')drawPad(pd,'Pedir da fazenda',farmOwn()?(INT.st==='away'?'Grátis':'A caminho...'):'Sem fazenda',0,'act');
-   else if(p.k==='supply')drawPad(pd,'Comprar do fornecedor',INT.st==='away'?'Açúcar, xarope...':'A caminho...',0,'act');else drawPad(pd,p.label,OUTT.st==='dock'?B.out.reduce((a,b)=>a+b,0)+' prontos':'Na estrada...',0,'act')});
+   else if(p.k==='supply')drawPad(pd,'Comprar do fornecedor',INT.st==='away'?'Pago na hora':'A caminho...',0,'act');else if(p.k==='whole'){const v=Math.round(OUT.reduce((a,o,k)=>a+B.out[k]*WHOLE[k],0));drawPad(pd,'Vender no atacado',OUTT.st==='dock'?(v?'+$'+v.toLocaleString('pt-BR'):'nada pronto'):'Na estrada...',0,'act')}
+   else drawPad(pd,p.label,OUTT.st==='dock'?B.out.reduce((a,b)=>a+b,0)+' prontos':'Na estrada...',0,'act')});
   {const e=expPad();lockM.position.set(e.x+e.w/2,.03,e.z+e.h/2);let t,pr,f=0;
    if(B.mach<MACH.length){const c=MACH[B.mach].cost;t='Nova: '+MACH[B.mach].n;pr='$'+Math.ceil(c-(B.expPaid||0)).toLocaleString('pt-BR');f=(B.expPaid||0)/c}
    else if(!farmOwn()){t='Comprar fazenda';pr='$'+Math.ceil(FARM_COST-(B.farmPaid||0)).toLocaleString('pt-BR');f=(B.farmPaid||0)/FARM_COST}

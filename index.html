@@ -285,7 +285,7 @@ function openSub(url){if(FIL>=0){toast('Disponível no mercado principal','Volte
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612102032';
+const GAME_VER='202612102041';
 function verCheck(){if(GAME_VER.startsWith('__')||FIL>=0)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,3000);setInterval(verCheck,120000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});addEventListener('pageshow',()=>verCheck());addEventListener('focus',()=>verCheck());addEventListener('online',()=>verCheck());
 setTimeout(()=>{const b=document.getElementById('updB');if(!b)return;if(!GAME_VER.startsWith('__'))b.textContent='🔄 Atualizar jogo · v'+GAME_VER.slice(4,8)+'.'+GAME_VER.slice(8);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();forceUpdate()})},0);
@@ -686,9 +686,12 @@ const worldW=()=>400+AREA_W*G.exp;
 const expPad=()=>({x:worldW()-64,y:432,w:58,h:58});
 const MAXEXP=5,FAB_COST=2000000,IMP_COST=800000,CD_COST=2000000,BANKPCT=[0,.30,.45,.60,.70],BANKFEE=.02,BANKCOST=[5000,30000,120000,400000];let goT=0;
 function planOrder(){const own=ownedP().sort((a,b)=>G.dep[a]/maxd(a)-G.dep[b]/maxd(b)),top=own.slice(0,Math.min(3,own.length)),boxes=[];if(!top.length)return boxes;for(let k=0;k<6+2*G.empil;k++)boxes.push(top[k%top.length]);return boxes}
-// custo da mercadoria: 32% do preço de venda; com a fábrica 22%; com fábrica e fazenda 12% (frutas: 12% com a fazenda; casa/brinquedos/máquinas: 22% com a importadora)
+// custo da mercadoria (caminhão): começa barato (20% do preço de venda) e sobe até 60% conforme o mercado cresce (prateleiras abertas).
+// Cada negócio comprado dá desconto de novo: fábrica e fazenda (comida), importadora (casa/brinquedos/máquinas), centro de distribuição (tudo).
+function growth(){return Math.max(0,Math.min(1,(ownS().length-1)/30))}
 function costRate(p){return costRate0(p)*(FIL>=0?.6:1)}
-function costRate0(p){if(p>=NB&&p<2*NB)p=p===NB?0:p-NB;const fab=!!(G.fab&&G.fab.own),farm=!!(G.farm&&G.farm.own),imp=!!(G.imp&&G.imp.own);if(p===0)return farm?.12:.32;if(p<=8)return fab?(farm?.12:.22):.32;return imp?.22:.32}
+function costRate0(p){if(p>=NB&&p<2*NB)p=p===NB?0:p-NB;const fab=!!(G.fab&&G.fab.own),farm=!!(G.farm&&G.farm.own),imp=!!(G.imp&&G.imp.own),cd=!!(G.cd&&G.cd.own);
+ let r=.2+.4*growth();if(p===0)r*=farm?.5:1;else if(p<=8)r*=(fab?.7:1)*(farm?.7:1);else r*=imp?.6:1;if(cd)r*=.85;return r}
 const orderCost=()=>Math.round(10+planOrder().reduce((s,p)=>s+PR[p].p*BOX*costRate(p),0));
 const crateZone=i=>({x:CR[i].x-CR[i].w/2,y:46,w:CR[i].w,h:72});
 const shelfZone=j=>SHD(j).zone;
