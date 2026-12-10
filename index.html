@@ -115,6 +115,7 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
     <button id="vbtn" type="button" hidden>🏘 Vila</button>
     <button id="mbtn" type="button">📋 Missões<i id="mdot"></i></button>
     <button id="mapbtn" type="button">🗺 Mapa</button>
+    <button id="filbtn" type="button">🏙 Filiais</button>
     <button id="theme" type="button">Cores</button>
     <button id="instB" type="button" style="pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#1fb37c;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer">📲 Instalar na tela</button>
     <button id="updB" type="button" style="pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#2f7fd1;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer">🔄 Atualizar jogo</button>
@@ -129,6 +130,7 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
   <div id="toast"><b></b><span></span></div>
   <div id="vila"><div class="vp" id="vilaP"></div></div>
   <div id="miss"><div class="vp" id="missP"></div></div>
+  <div id="filO" style="position:absolute;inset:0;z-index:50;background:rgba(15,25,20,.55);display:none;align-items:center;justify-content:center;pointer-events:auto"><div class="vp" id="filP" style="background:#fffdf6;border-radius:20px;padding:16px;width:min(92%,400px);max-height:86vh;overflow:auto;font:600 15px Fredoka,sans-serif;color:#173a2c"></div></div>
   <div id="mapa" style="position:absolute;inset:0;z-index:50;background:rgba(15,25,20,.55);display:none;align-items:center;justify-content:center;pointer-events:auto"><div class="vp" id="mapaP" style="background:#fffdf6;border-radius:22px;width:min(420px,94vw);max-height:86vh;overflow:auto;padding:16px;box-shadow:0 8px 0 rgba(0,0,0,.25);font-family:Fredoka,sans-serif;color:#173a2c"></div></div>
 </div>
 <script>setTimeout(()=>{if(!window.__mm3d){const l=document.getElementById('load');if(l)l.textContent='Não foi possível carregar o 3D. Verifique a internet e abra de novo.'}},20000)</script>
@@ -246,7 +248,7 @@ const FIL=(()=>{try{const v=new URLSearchParams(location.search).get('filial');r
 const FILN=['Niterói','São Gonçalo','Rio de Janeiro','Petrópolis','Cabo Frio','Campos'];const FILC=[300000,500000,900000,1500000,2200000,3200000];
 function mainSave(){try{return JSON.parse(localStorage.getItem('meuMercado3d'))||null}catch(e){return null}}
 function load(){if(FIL>=0){const m=mainSave()||{};const f=m.cd&&m.cd.fil&&m.cd.fil[FIL];let g=null;try{g=normalize(f&&f.game)}catch(e){}if(!g){g=fresh();g.coins=0}
-  g.coins=typeof m.coins==='number'?m.coins:g.coins;g.fab=m.fab?{own:m.fab.own}:null;g.farm=m.farm?{own:m.farm.own}:null;g.imp=m.imp?{own:m.imp.own}:null;g.avatar=m.avatar;g.rideSel=m.rideSel;g.cd=null;return g}
+  g.coins=(f&&f.game&&typeof f.game.coins==='number')?f.game.coins:0;g.fab=m.fab?{own:m.fab.own}:null;g.farm=m.farm?{own:m.farm.own}:null;g.imp=m.imp?{own:m.imp.own}:null;g.avatar=m.avatar;g.rideSel=m.rideSel;g.cd=null;return g}
  try{const g=normalize(JSON.parse(localStorage.getItem('meuMercado3d')));if(g)return g}catch(e){}return fresh()}
 let cloud=null,cloudBusy=false,cloudLast='';
 let SUBOPEN=false;
@@ -254,7 +256,7 @@ function openSub(url){if(FIL>=0){toast('Disponível no mercado principal','Volte
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612100636';
+const GAME_VER='202612100640';
 function verCheck(){if(GAME_VER.startsWith('__')||FIL>=0)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,3000);setInterval(verCheck,120000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});addEventListener('pageshow',()=>verCheck());addEventListener('focus',()=>verCheck());addEventListener('online',()=>verCheck());
 setTimeout(()=>{const b=document.getElementById('updB');if(!b)return;if(!GAME_VER.startsWith('__'))b.textContent='🔄 Atualizar jogo · v'+GAME_VER.slice(4,8)+'.'+GAME_VER.slice(8);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();forceUpdate()})},0);
@@ -320,16 +322,16 @@ function playTour(){const f=document.createElement('iframe');f.id='tourF';f.src=
 addEventListener('message',e=>{if(e.data&&e.data.mm==='tourEnd'){const f=document.getElementById('tourF');if(f)f.remove();G.tourDone=1;save();introClose()}});
 function introClose(){INTRO=false;document.getElementById('intro').style.display='none';try{sessionStorage.setItem('mmIntro','1')}catch(e){}}
 setTimeout(()=>{if(FIL>=0){filSetup();return}let seen=false;try{seen=sessionStorage.getItem('mmIntro')==='1'}catch(e){}if(!seen)introHome()},0);
-function filSetup(){['gbtn','fbbtn','vbtn','mapbtn','reset','instB','updB'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
+function filSetup(){['gbtn','fbbtn','vbtn','mapbtn','filbtn','reset','instB','updB'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
  const hud=document.querySelector('.hud')||document.body,b=document.createElement('button');b.type='button';b.textContent='⬅ Mercado principal';
  b.style.cssText='pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#2f7fd1;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer;flex:0 0 auto';
  b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();save();if(window.parent!==window)window.parent.postMessage({mm:'close'},'*');else location.href='index.html'});hud.insertBefore(b,hud.firstChild);
  const t=document.createElement('div');t.textContent='🏙 Filial '+FILN[FIL];t.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;background:rgba(23,58,44,.85);color:#fff;font:700 14px Fredoka,sans-serif;padding:5px 14px;border-radius:999px;pointer-events:none';
- (document.getElementById('game')||document.body).appendChild(t);document.title='Filial '+FILN[FIL]+' – Meu Mercado';toast('Filial '+FILN[FIL],'Um mercado novo para crescer. O dinheiro é o mesmo do mercado principal.')}
+ (document.getElementById('game')||document.body).appendChild(t);document.title='Filial '+FILN[FIL]+' – Meu Mercado';toast('Filial '+FILN[FIL],G.coins<50?'Sem dinheiro aqui: no mercado principal, abra Menu › Filiais e envie dinheiro para esta filial.':'Mercadoria mais barata: a filial é abastecida pelo Centro de distribuição.')}
 
 function save(){if(SUBOPEN)return;G.savedAt=Date.now();
  if(FIL>=0){const m=mainSave();if(!m)return;if(!m.cd)m.cd={};if(!m.cd.fil)m.cd.fil=[];while(m.cd.fil.length<=FIL)m.cd.fil.push({lv:0,st:[0,0,0,0,0,0,0,0,0],acc:0});
-  const c=Object.assign({},G);['fab','farm','imp','cd','avatar','rideSel','vila','friends'].forEach(k=>delete c[k]);m.cd.fil[FIL].game=c;m.coins=G.coins;m.savedAt=Date.now();
+  const c=Object.assign({},G);['fab','farm','imp','cd','avatar','rideSel','vila','friends'].forEach(k=>delete c[k]);m.cd.fil[FIL].game=c;m.savedAt=Date.now();
   try{localStorage.setItem('meuMercado3d',JSON.stringify(m))}catch(e){}return}
  const js=JSON.stringify(G);try{localStorage.setItem('meuMercado3d',js)}catch(e){}}
 function cloudPush(){if(FIL>=0||!cloud||cloudBusy||SUBOPEN)return;const js=JSON.stringify(G);if(js===cloudLast)return;cloudBusy=true;
@@ -512,7 +514,7 @@ function mapRender(){const own=!!(G.farm&&G.farm.own),row=(ic,t,d,btn)=>'<div st
   if(!done)h+=row('🔒','Filiais','Liberam quando o Centro de distribuição estiver completo: 3 recebedores, 3 expedidores, prateleiras nível 3 e gerente.','');
   else FILN.forEach((n,i)=>{const f=fl[i]||{lv:0},prev=i===0||(fl[i-1]&&fl[i-1].lv>0),c=FILC[i];
    if(f.lv>0){const gs=f.game;h+=row('🏪','Filial '+n,gs?'Loja com '+((gs.exp||0)+1)+' seção(ões). Toque em Jogar para continuar.':'Mercado novo: comece do zero e faça crescer.',B('Jogar','fil'+i,false,'#2f7fd1'))}
-   else if(prev)h+=row('🏙','Filial '+n,'Abra por $'+c.toLocaleString('pt-BR')+'. É um mercado completo para jogar, e o dinheiro é o mesmo daqui.',B('Abrir','fbuy'+i,G.coins<c));
+   else if(prev)h+=row('🏙','Filial '+n,'Abra por $'+c.toLocaleString('pt-BR')+'. Um mercado completo para jogar, que começa pequeno. Mande dinheiro para ela em Menu › Filiais.',B('Abrir','fbuy'+i,G.coins<c));
    else h+=row('🔒','Filial '+n,'Abra a filial anterior primeiro.','')})}
  document.getElementById('mapaP').innerHTML=h}
 document.getElementById('mapa').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-p]'),ov=document.getElementById('mapa');if(!b){if(e.target.id==='mapa')ov.style.display='none';return}
@@ -527,6 +529,25 @@ document.getElementById('mapa').addEventListener('click',e=>{e.stopPropagation()
  if(v==='go'||v==='gofab'){save();cloudPush();b.textContent='Indo...';document.getElementById('mapa').style.display='none';openSub(v==='go'?'fazenda.html':'fabrica.html')}});
 ['pointerdown','touchstart','mousedown'].forEach(ev=>document.getElementById('mapa').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 document.getElementById('mapbtn').addEventListener('click',e=>{e.stopPropagation();mapRender();document.getElementById('mapa').style.display='flex'});
+// MENU › FILIAIS: ver as filiais, mandar dinheiro do mercado principal e entrar para jogar
+let filAmt=10000;
+function filRenderM(){const C=G.cd,fl=(C&&C.fil)||[],done=C&&C.own&&(C.rec||0)>=3&&(C.expd||0)>=3&&(C.cap||0)>=2&&(C.ger||0)>=1,money=v=>'$'+Math.floor(v).toLocaleString('pt-BR');
+ const Bt=(t,v,dis,bg)=>'<button data-f="'+v+'"'+(dis?' disabled':'')+' style="border:0;border-radius:999px;padding:7px 12px;font:700 13px Fredoka,sans-serif;cursor:pointer;background:'+(dis?'#bbb':(bg||'#2f9e5b'))+';color:#fff;margin:2px">'+t+'</button>';
+ let h='<button data-f="close" style="float:right;border:0;background:#eee;border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer">✕</button><h2 style="margin:0 0 4px">🏙 Filiais</h2>';
+ const own=fl.map((f,i)=>({f,i})).filter(o=>o.f&&o.f.lv>0);
+ if(!own.length){h+='<p style="color:#5a6b62;font-weight:500">'+(done?'Abra a primeira filial pelo Mapa.':'As filiais liberam quando o Centro de distribuição estiver completo. Depois, abra pelo Mapa.')+'</p>';document.getElementById('filP').innerHTML=h;return}
+ h+='<p style="margin:0 0 8px;color:#5a6b62;font-weight:500">Cada filial tem o seu caixa. Mande dinheiro do mercado principal para ela comprar mercadoria (mais barata, vem do CD) e crescer.</p>';
+ h+='<div style="background:#eef7f0;border-radius:12px;padding:8px 10px;margin-bottom:6px">No mercado principal: <b>'+money(G.coins)+'</b><br><small>Valor a enviar:</small> ';
+ [10000,50000,100000,500000].forEach(v=>{h+='<button data-f="amt'+v+'" style="border:0;border-radius:999px;padding:5px 10px;margin:2px;font:700 12px Fredoka,sans-serif;background:'+(filAmt===v?'#173a2c':'#dfe9e2')+';color:'+(filAmt===v?'#fff':'#173a2c')+'">'+money(v)+'</button>'});h+='</div>';
+ own.forEach(({f,i})=>{const gs=f.game||{},bal=typeof gs.coins==='number'?gs.coins:0;
+  h+='<div style="background:#fff;border-radius:14px;padding:10px 12px;margin:8px 0;box-shadow:0 2px 0 rgba(0,0,0,.08)"><b>🏪 '+FILN[i]+'</b><small style="display:block;color:#5a6b62">Caixa da filial: <b>'+money(bal)+'</b> · loja com '+((gs.exp||0)+1)+' seção(ões)</small>'+Bt('Enviar '+money(filAmt),'send'+i,G.coins<filAmt)+Bt('Jogar','play'+i,false,'#2f7fd1')+'</div>'});
+ document.getElementById('filP').innerHTML=h}
+document.getElementById('filbtn').addEventListener('click',e=>{e.stopPropagation();filRenderM();document.getElementById('filO').style.display='flex'});
+document.getElementById('filO').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-f]'),ov=document.getElementById('filO');if(!b){if(e.target===ov)ov.style.display='none';return}const v=b.dataset.f;
+ if(v==='close'){ov.style.display='none';return}
+ if(v.startsWith('amt')){filAmt=+v.slice(3);filRenderM();return}
+ if(v.startsWith('send')){const i=+v.slice(4),f=G.cd&&G.cd.fil&&G.cd.fil[i];if(!f||G.coins<filAmt)return;if(!f.game){const g=fresh();g.coins=0;f.game=g}f.game.coins=(f.game.coins||0)+filAmt;G.coins-=filAmt;save();cloudPush();toast('Dinheiro enviado!',Math.floor(filAmt).toLocaleString('pt-BR')+' para a filial '+FILN[i]+'.');filRenderM();return}
+ if(v.startsWith('play')){ov.style.display='none';save();cloudPush();openSub('index.html?filial='+v.slice(4))}});
 async function fbLogin(kind){if(!fbApi)return;const {auth,AU}=fbApi;
  if(fbUser){save();cloudPush();await new Promise(r=>setTimeout(r,600));try{await AU.signOut(auth)}catch(e){}
   try{sessionStorage.removeItem('mmIntro')}catch(e){}toast('Você saiu da conta','Seu progresso ficou salvo na nuvem.');setTimeout(()=>location.reload(),900);return}
@@ -598,7 +619,8 @@ const expPad=()=>({x:worldW()-64,y:432,w:58,h:58});
 const MAXEXP=5,FAB_COST=2000000,IMP_COST=800000,CD_COST=2000000,BANKPCT=[0,.30,.45,.60,.70],BANKFEE=.02,BANKCOST=[5000,30000,120000,400000];let goT=0;
 function planOrder(){const own=ownedP().sort((a,b)=>G.dep[a]/maxd(a)-G.dep[b]/maxd(b)),top=own.slice(0,Math.min(3,own.length)),boxes=[];if(!top.length)return boxes;for(let k=0;k<6+2*G.empil;k++)boxes.push(top[k%top.length]);return boxes}
 // custo da mercadoria: 32% do preço de venda; com a fábrica 22%; com fábrica e fazenda 12% (frutas: 12% com a fazenda; casa/brinquedos/máquinas: 22% com a importadora)
-function costRate(p){const fab=!!(G.fab&&G.fab.own),farm=!!(G.farm&&G.farm.own),imp=!!(G.imp&&G.imp.own);if(p===0)return farm?.12:.32;if(p<=8)return fab?(farm?.12:.22):.32;return imp?.22:.32}
+function costRate(p){return costRate0(p)*(FIL>=0?.6:1)}
+function costRate0(p){const fab=!!(G.fab&&G.fab.own),farm=!!(G.farm&&G.farm.own),imp=!!(G.imp&&G.imp.own);if(p===0)return farm?.12:.32;if(p<=8)return fab?(farm?.12:.22):.32;return imp?.22:.32}
 const orderCost=()=>Math.round(10+planOrder().reduce((s,p)=>s+PR[p].p*BOX*costRate(p),0));
 const crateZone=i=>({x:CR[i].x-26,y:46,w:52,h:72});
 const shelfZone=j=>{const d=SHD(j);return{x:d.x-8,y:d.y-14,w:d.w+16,h:76}};
