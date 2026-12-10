@@ -227,7 +227,7 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612092256';
+const GAME_VER='202612092305';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 // menu: junta os botões de cima num só
@@ -298,12 +298,19 @@ const tsMs=t=>t&&t.toMillis?t.toMillis():(+t||0);
 const vOnline=p=>Date.now()-tsMs(p.lastSeen)<90000;
 const money=v=>'$'+Math.floor(v).toLocaleString('pt-BR');
 function updVila(){const b=document.getElementById('vbtn');if(b)b.hidden=!FB_CFG}
-async function vilaStart(u,FS,db){vila.FS=FS;vila.db=db;vila.uid=u.uid;vila.name=(u.displayName||'Jogador').split(' ')[0];vila.on=true;updVila();
- try{const snap=await FS.getDoc(FS.doc(db,'players',u.uid));let code=snap.exists()?snap.data().code:'';
+async function vilaStart(u,FS,db){vila.FS=FS;vila.db=db;vila.uid=u.uid;vila.user=u;vila.name=(u.displayName||'Jogador').split(' ')[0];vila.on=true;updVila();
+ try{const snap=await FS.getDoc(FS.doc(db,'players',u.uid));let code=snap.exists()?snap.data().code:'';if(snap.exists())adminCheck(snap.data());adminMsg();
   for(let i=0;i<6&&!code;i++){const c=Math.random().toString(36).slice(2,8).toUpperCase();if(c.length<6)continue;try{await FS.setDoc(FS.doc(db,'codes',c),{uid:u.uid});code=c}catch(e){}}
   vila.code=code;await vilaBeat();vilaEvents();raidResult();
+  FS.onSnapshot(FS.doc(db,'players',u.uid),d=>{if(d.exists())adminCheck(d.data())},()=>{});
   if(!vila.started){vila.started=true;setInterval(()=>{if(vila.on&&!document.hidden)vilaBeat()},30000);setInterval(()=>{if(vila.on)vilaEvents()},40000)}}catch(e){}}
-async function vilaBeat(){const {FS,db}=vila;if(!vila.on)return;try{await FS.setDoc(FS.doc(db,'players',vila.uid),{name:vila.name,code:vila.code,lastSeen:FS.serverTimestamp(),coins:Math.floor(G.coins),served:G.served||0,exp:G.exp||0,cams:G.cams||0},{merge:true})}catch(e){}try{await FS.setDoc(FS.doc(db,'players',vila.uid),{seg:G.seg||0},{merge:true})}catch(e){}}
+async function vilaBeat(){const {FS,db}=vila;if(!vila.on)return;try{await FS.setDoc(FS.doc(db,'players',vila.uid),{name:vila.name,code:vila.code,lastSeen:FS.serverTimestamp(),coins:Math.floor(G.coins),served:G.served||0,exp:G.exp||0,cams:G.cams||0},{merge:true})}catch(e){}try{await FS.setDoc(FS.doc(db,'players',vila.uid),{seg:G.seg||0},{merge:true})}catch(e){}
+ try{const u=vila.user||{},pv=(u.providerData&&u.providerData[0]&&u.providerData[0].providerId)||'';const st={email:u.email||'',prov:pv,tz:(Intl.DateTimeFormat().resolvedOptions().timeZone)||'',lang:navigator.language||'',playSec:Math.round(G.playSec||0),bank:Math.floor(G.bank||0),fab:!!(G.fab&&G.fab.own),farm:!!(G.farm&&G.farm.own),imp:!!(G.imp&&G.imp.own),ver:GAME_VER,mobile:/Mobi|Android|iPhone/i.test(navigator.userAgent)};
+  if(!G.firstSeen){G.firstSeen=Date.now();st.createdAt=FS.serverTimestamp()}st.firstSeen=G.firstSeen;await FS.setDoc(FS.doc(db,'players',vila.uid),st,{merge:true})}catch(e){}}
+// painel de administração: bloqueio, ajustes enviados pelo admin e aviso geral
+function adminCheck(d){if(d.banned){showBan(d.banReason||'');return}const op=d.adminOp;if(op&&op.id&&op.id!==G.lastOp){G.lastOp=op.id;if(op.give)G.coins=Math.max(0,G.coins+op.give);if(op.reset){const keep={lastOp:op.id,firstSeen:G.firstSeen};G=Object.assign(fresh(),keep)}save();cloudPush();toast('Ajuste da equipe do jogo',op.msg||(op.give?(op.give>0?'+':'')+money(op.give):'Seu jogo foi ajustado.'));if(op.reset)setTimeout(()=>location.reload(),1500)}}
+function showBan(r){let b=document.getElementById('banO');if(b)return;b=document.createElement('div');b.id='banO';b.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(10,20,16,.92);display:grid;place-items:center;color:#fff;text-align:center;padding:24px;font-family:Fredoka,sans-serif';b.innerHTML='<div><div style="font-size:60px">🚫</div><h2>Conta bloqueada</h2><p>'+String(r||'Sua conta foi bloqueada por uso indevido.').replace(/[<>&]/g,'')+'</p><p style="opacity:.8;font-size:14px">Se achar que é um engano, fale com marangoni10@gmail.com</p></div>';document.body.appendChild(b);BANNED=true}
+async function adminMsg(){try{const {FS,db}=vila;const d=await FS.getDoc(FS.doc(db,'config','global'));const m=d.exists()?d.data():null;if(m&&m.msg&&m.on&&G.lastMsg!==m.id){G.lastMsg=m.id;save();toast('📢 Aviso',m.msg)}}catch(e){}}
 async function vilaEvents(){const {FS,db}=vila;if(!vila.on)return;
  try{const qs=await FS.getDocs(FS.query(FS.collection(db,'events'),FS.where('to','==',vila.uid),FS.where('done','==',false)));
   if(!G.evDone)G.evDone=[];if(!G.revenge)G.revenge={};
@@ -454,7 +461,7 @@ async function fbLogin(kind){if(!fbApi)return;const {auth,AU}=fbApi;
 function inAppHelp(){const url=location.href.split('#')[0];try{navigator.clipboard&&navigator.clipboard.writeText(url)}catch(e){}
  toast('Abra no navegador','Este app não deixa entrar com Google/Facebook. Toque nos 3 pontinhos e escolha "Abrir no navegador". O link foi copiado.')}
 let wandT=0,wandFx=null;
-let PKC=[],pkT=2,DLV=[];const parkV={},vehM=new Map();const CARCOL=['#e8453c','#3d86d9','#f2c230','#ffffff','#2b2b2b','#46b37b','#9b6ad6','#b9c0c8'];
+let BANNED=false;let PKC=[],pkT=2,DLV=[];const parkV={},vehM=new Map();const CARCOL=['#e8453c','#3d86d9','#f2c230','#ffffff','#2b2b2b','#46b37b','#9b6ad6','#b9c0c8'];
 const DSPEC={moto:{cap:2,trip:30,fee:15},carro:{cap:4,trip:40,fee:30},cam:{cap:8,trip:55,fee:70}};
 const DSLOT=v=>v.k==='moto'?{x:45.6+v.i*1.4,z:22.6}:v.k==='carro'?{x:45.6+v.i*2.1,z:25.6}:{x:45.6+v.i*2.1,z:27.7};
 // estacionamento e expedição ficam DENTRO da loja (parte de baixo das alas 3 a 5), para o jogador recolher o dinheiro
@@ -1397,7 +1404,7 @@ function build3D(){
 
 /* ================= LAÇO ================= */
 let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!SUBOPEN){if(!INTRO)update(dt);if(R3)R3.render(dt)}requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!SUBOPEN){if(!INTRO&&!BANNED){update(dt);G.playSec=(G.playSec||0)+dt}if(R3)R3.render(dt)}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 let themeI=0;try{themeI=+localStorage.getItem('mm3dTheme')||0}catch(e){}

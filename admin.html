@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script>window.FB_CFG={apiKey:"AIzaSyCVGBG-EOkbjY8JmG1djxA6thBdPdUHV9w",authDomain:"meu-mercado-982a1.firebaseapp.com",projectId:"meu-mercado-982a1",storageBucket:"meu-mercado-982a1.firebasestorage.app",messagingSenderId:"711665189348",appId:"1:711665189348:web:5811acc644b792682e47f1"};</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Meu Mercado – Painel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f1f5f2;color:#173a2c;font:15px/1.45 Fredoka,system-ui,sans-serif}
+header{background:linear-gradient(135deg,#1fb37c,#13795a);color:#fff;padding:14px 16px calc(14px);display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+header h1{margin:0;font-size:20px;flex:1}
+header button{border:0;border-radius:999px;padding:7px 14px;font:600 13px Fredoka,sans-serif;background:rgba(255,255,255,.2);color:#fff;cursor:pointer}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:#fff;border-bottom:1px solid #dfe8e2;position:sticky;top:56px;z-index:4}
+nav button{flex:0 0 auto;border:0;border-radius:999px;padding:8px 14px;font:600 14px Fredoka,sans-serif;background:#eef3f0;color:#173a2c;cursor:pointer}
+nav button.on{background:#1fb37c;color:#fff}
+main{max-width:1100px;margin:0 auto;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.kpi b{display:block;font-size:26px;line-height:1.1}.kpi span{font-size:13px;color:#5a6b62}
+h2{font-size:18px;margin:18px 0 8px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:14px}
+th,td{padding:9px 8px;text-align:left;border-bottom:1px solid #eef3f0;white-space:nowrap}
+th{background:#f6faf7;font-weight:600;cursor:pointer;position:sticky;top:0}
+tr.p{cursor:pointer}tr.p:hover{background:#f6faf7}
+.tw{overflow:auto;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);max-height:70vh}
+.tag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;margin:1px 2px 1px 0}
+.on{color:#13795a}.t-g{background:#e2f6ec;color:#13795a}.t-r{background:#fde5e3;color:#b42d23}.t-y{background:#fff3cf;color:#8a6200}.t-b{background:#e3ecfb;color:#2554a3}
+input,textarea,select{font:15px Fredoka,sans-serif;border:1px solid #cfdcd4;border-radius:12px;padding:9px 12px;width:100%;background:#fff;color:#173a2c}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:12px;padding:10px 16px;font:600 15px Fredoka,sans-serif;cursor:pointer;background:#1fb37c;color:#fff}
+.btn.r{background:#c8372e}.btn.y{background:#e0a21a}.btn.g{background:#5a6b78}
+.bars div{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px}.bars i{display:block;height:12px;background:#1fb37c;border-radius:6px}
+#login{max-width:380px;margin:12vh auto;text-align:center}
+#modal{position:fixed;inset:0;background:rgba(10,20,16,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+#modal .card{width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px}
+@media(min-width:700px){#modal{align-items:center}#modal .card{border-radius:20px}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}.kv span{color:#5a6b62}
+.muted{color:#5a6b62;font-size:13px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>🛒 Painel do Meu Mercado</h1><button id="reload" class="hide">↻ Atualizar</button><button id="out" class="hide">Sair</button></header>
+<div id="login" class="card"><div style="font-size:54px">🔐</div><h2 style="margin-top:4px">Área do administrador</h2><p class="muted">Entre com a sua conta Google de administrador.</p><button class="btn" id="gin" style="width:100%">Entrar com Google</button><p id="lmsg" class="muted"></p></div>
+<nav id="nav" class="hide"><button data-t="ov" class="on">📊 Visão geral</button><button data-t="pl">👥 Jogadores</button><button data-t="sus">🚨 Suspeitos</button><button data-t="ev">🕵️ Assaltos</button><button data-t="msg">📢 Aviso geral</button></nav>
+<main id="app" class="hide">
+ <section id="t-ov"></section>
+ <section id="t-pl" class="hide"><div class="row" style="margin-bottom:10px"><input id="q" placeholder="Buscar por nome, e-mail ou código" style="flex:1"><button class="btn g" id="csv">Baixar planilha (CSV)</button></div><div class="tw"><table id="tbl"></table></div></section>
+ <section id="t-sus" class="hide"></section>
+ <section id="t-ev" class="hide"></section>
+ <section id="t-msg" class="hide"><div class="card"><h2 style="margin-top:0">Aviso para todos os jogadores</h2><p class="muted">Aparece uma vez para cada jogador que entrar com a conta (ex.: "Manutenção hoje às 22h").</p><textarea id="mtxt" rows="3" maxlength="200"></textarea><div class="row" style="margin-top:10px"><button class="btn" id="msend">Enviar aviso</button><button class="btn g" id="moff">Desligar aviso</button></div><p id="mcur" class="muted"></p></div></section>
+</main>
+<div id="modal"><div class="card" id="mbox"></div></div>
+<script type="module">
+const C=window.FB_CFG;const $=id=>document.getElementById(id);
+const money=v=>'$'+Math.floor(v||0).toLocaleString('pt-BR');
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ts=v=>v&&v.toMillis?v.toMillis():(typeof v==='number'?v:0);
+const ago=ms=>{if(!ms)return'—';const s=(Date.now()-ms)/1000;if(s<90)return'agora';if(s<3600)return Math.round(s/60)+' min';if(s<86400)return Math.round(s/3600)+' h';return Math.round(s/86400)+' d'};
+const hrs=s=>(s||0)/3600;
+const TZ={'America/Sao_Paulo':'Brasil (Sul/Sudeste/Centro)','America/Bahia':'Brasil (BA)','America/Recife':'Brasil (PE)','America/Fortaleza':'Brasil (NE)','America/Belem':'Brasil (PA)','America/Manaus':'Brasil (AM)','America/Cuiaba':'Brasil (MT)','America/Campo_Grande':'Brasil (MS)','America/Porto_Velho':'Brasil (RO)','America/Rio_Branco':'Brasil (AC)','America/Maceio':'Brasil (AL)','America/Araguaina':'Brasil (TO)','America/Boa_Vista':'Brasil (RR)','America/Noronha':'Brasil (Noronha)','Europe/Lisbon':'Portugal','America/New_York':'EUA (Leste)'};
+const place=p=>TZ[p.tz]||(p.tz?p.tz.replace('_',' '):'—');
+let FS,db,AU,auth,P=[],EV=[],sortK='lastSeen',sortD=-1;
+// ---------- regras anti-hacker (avaliadas aqui no painel) ----------
+function flags(p){const f=[],h=Math.max(hrs(p.playSec),.05),cash=(p.coins||0)+(p.bank||0);
+ if(p.banned)f.push(['Bloqueado','r']);
+ if(p.playSec&&cash/h>600000)f.push(['Dinheiro rápido demais','r']);
+ if(cash>(p.served||0)*400+60000)f.push(['Dinheiro maior que as vendas','y']);
+ if(p.playSec&&(p.served||0)/h>2500)f.push(['Clientes demais por hora','y']);
+ if((p.exp||0)>5)f.push(['Ampliações impossíveis','r']);
+ if(p.fab&&cash+2000000>0&&(p.served||0)<300)f.push(['Fábrica com poucas vendas','y']);
+ const big=EV.filter(e=>e.type==='raid'&&e.from===p.id).length;if(big>=6)f.push([big+' assaltos','y']);
+ return f}
+function tag(t,c){return '<span class="tag t-'+c+'">'+esc(t)+'</span>'}
+// ---------- carregar ----------
+async function load(){$('lmsg').textContent='Carregando...';
+ const snap=await FS.getDocs(FS.collection(db,'players'));P=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+ try{const es=await FS.getDocs(FS.query(FS.collection(db,'events'),FS.orderBy('at','desc'),FS.limit(150)));EV=es.docs.map(d=>Object.assign({id:d.id},d.data()))}catch(e){EV=[]}
+ P.forEach(p=>{p._last=ts(p.lastSeen);p._first=p.firstSeen||ts(p.createdAt);p._flags=flags(p)});
+ renderOv();renderPl();renderSus();renderEv();renderMsg()}
+function renderOv(){const now=Date.now(),on=P.filter(p=>now-p._last<120000).length,d1=P.filter(p=>now-p._last<864e5).length,d7=P.filter(p=>now-p._last<7*864e5).length,
+ nw=P.filter(p=>p._first&&now-p._first<864e5).length,totH=P.reduce((a,p)=>a+hrs(p.playSec),0),cash=P.reduce((a,p)=>a+(p.coins||0)+(p.bank||0),0),sus=P.filter(p=>p._flags.some(f=>f[1]==='r')).length;
+ const k=(v,l)=>'<div class="card kpi"><b>'+v+'</b><span>'+l+'</span></div>';
+ let h='<div class="grid">'+k(P.length,'jogadores com conta')+k('<span class="on">'+on+'</span>','jogando agora')+k(d1,'ativos em 24h')+k(d7,'ativos em 7 dias')+k(nw,'novos hoje')+k(P.length?(totH/P.length).toFixed(1)+' h':'—','tempo médio de jogo')+k(money(cash),'dinheiro no jogo (soma)')+k('<span style="color:#b42d23">'+sus+'</span>','suspeitos graves')+'</div>';
+ const grp=(fn)=>{const m={};P.forEach(p=>{const k=fn(p);m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8)};
+ const bars=(t,arr)=>{const mx=Math.max(1,...arr.map(a=>a[1]));return '<div class="card"><h2 style="margin-top:0">'+t+'</h2><div class="bars">'+arr.map(([k,v])=>'<div><span style="width:46%">'+esc(k)+'</span><i style="width:'+(v/mx*40)+'%"></i><b>'+v+'</b></div>').join('')+'</div></div>'};
+ const stage=p=>p.imp?'5 · Importadora':p.fab?'4 · Fábrica':(p.exp||0)>=5?'3 · Loja completa':(p.exp||0)>=2?'2 · Loja média':'1 · Começo';
+ h+='<div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">'+bars('📍 De onde jogam',grp(place))+bars('🏁 Até onde chegaram',grp(stage).sort((a,b)=>a[0]<b[0]?-1:1))+bars('🔑 Como entram',grp(p=>p.prov==='facebook.com'?'Facebook':p.prov==='google.com'?'Google':'Outro'))+bars('📱 Aparelho',grp(p=>p.mobile===false?'Computador':p.mobile?'Celular':'—'))+'</div>';
+ h+='<p class="muted">Só aparecem jogadores que entraram com Google ou Facebook. Quem joga sem conta fica só no próprio celular.</p>';$('t-ov').innerHTML=h}
+const COLS=[['name','Nome'],['email','E-mail'],['lastSeen','Visto'],['place','Local'],['coins','Caixa'],['bank','Caixa-forte'],['served','Clientes'],['exp','Alas'],['playSec','Tempo'],['flags','Alertas']];
+function val(p,k){return k==='lastSeen'?p._last:k==='place'?place(p):k==='flags'?p._flags.length:p[k]||0}
+function renderPl(){const q=($('q').value||'').toLowerCase();let L=P.filter(p=>!q||[p.name,p.email,p.code,p.id].join(' ').toLowerCase().includes(q));
+ L.sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);return (x>y?1:x<y?-1:0)*sortD});
+ $('tbl').innerHTML='<tr>'+COLS.map(([k,l])=>'<th data-k="'+k+'">'+l+(sortK===k?(sortD>0?' ▲':' ▼'):'')+'</th>').join('')+'</tr>'+L.map(p=>'<tr class="p" data-id="'+esc(p.id)+'"><td>'+esc(p.name||'—')+(p.banned?' '+tag('bloqueado','r'):'')+'</td><td>'+esc(p.email||'—')+'</td><td>'+(Date.now()-p._last<120000?'<b class="on">● agora</b>':ago(p._last))+'</td><td>'+esc(place(p))+'</td><td>'+money(p.coins)+'</td><td>'+money(p.bank)+'</td><td>'+(p.served||0).toLocaleString('pt-BR')+'</td><td>'+(p.exp||0)+'</td><td>'+hrs(p.playSec).toFixed(1)+' h</td><td>'+p._flags.map(f=>tag(f[0],f[1])).join('')+'</td></tr>').join('');
+ $('tbl').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortK===k)sortD*=-1;else{sortK=k;sortD=-1}renderPl()});
+ $('tbl').querySelectorAll('tr.p').forEach(tr=>tr.onclick=()=>openP(tr.dataset.id))}
+function renderSus(){const L=P.filter(p=>p._flags.length).sort((a,b)=>b._flags.filter(f=>f[1]==='r').length-a._flags.filter(f=>f[1]==='r').length);
+ $('t-sus').innerHTML='<div class="card"><h2 style="margin-top:0">🚨 Jogadores suspeitos</h2><p class="muted">O painel compara dinheiro, clientes atendidos, tempo de jogo e assaltos. Vermelho é grave; amarelo vale olhar. Toque no jogador para ver e agir.</p></div>'+
+  (L.length?'<div class="tw" style="margin-top:10px"><table>'+L.map(p=>'<tr class="p" data-id="'+esc(p.id)+'"><td><b>'+esc(p.name||'—')+'</b><br><span class="muted">'+esc(p.email||'')+'</span></td><td style="white-space:normal">'+p._flags.map(f=>tag(f[0],f[1])).join('')+'</td><td>'+money((p.coins||0)+(p.bank||0))+'<br><span class="muted">'+hrs(p.playSec).toFixed(1)+' h</span></td></tr>').join('')+'</table></div>':'<p class="card">Nenhum suspeito agora. 👍</p>');
+ $('t-sus').querySelectorAll('tr.p').forEach(tr=>tr.onclick=()=>openP(tr.dataset.id))}
+function renderEv(){const nm=id=>{const p=P.find(x=>x.id===id);return p?(p.name||'—'):'?'};
+ $('t-ev').innerHTML='<div class="card"><h2 style="margin-top:0">🕵️ Últimos assaltos e presentes</h2></div><div class="tw" style="margin-top:10px"><table><tr><th>Quando</th><th>Tipo</th><th>De</th><th>Para</th><th>Valor</th></tr>'+
+ EV.map(e=>'<tr><td>'+ago(ts(e.at))+'</td><td>'+(e.type==='raid'?tag(e.rv?'Vingança':'Assalto','r'):e.type==='indemn'?tag('Indenização','y'):tag('Presente','g'))+'</td><td>'+esc(e.fromName||nm(e.from))+'</td><td>'+esc(nm(e.to))+'</td><td>'+(e.amount?money(e.amount):'—')+'</td></tr>').join('')+'</table></div>'}
+async function renderMsg(){try{const d=await FS.getDoc(FS.doc(db,'config','global'));const m=d.exists()?d.data():null;$('mcur').textContent=m&&m.on?'Aviso ligado agora: "'+m.msg+'"':'Nenhum aviso ligado.';if(m&&m.msg)$('mtxt').value=m.msg}catch(e){$('mcur').textContent='Não deu para ler o aviso atual.'}}
+// ---------- ficha do jogador ----------
+async function openP(id){const p=P.find(x=>x.id===id);if(!p)return;const m=$('modal');m.style.display='flex';
+ let sv='';try{const d=await FS.getDoc(FS.doc(db,'saves',id));if(d.exists()){const g=JSON.parse(d.data().v||'{}');sv='<h2>Jogo salvo na nuvem</h2><div class="kv"><span>Caixa</span><b>'+money(g.coins)+'</b><span>Clientes</span><b>'+(g.served||0)+'</b><span>Alas</span><b>'+(g.exp||0)+'</b><span>Fábrica</span><b>'+(g.fab&&g.fab.own?'sim':'não')+'</b><span>Fazenda</span><b>'+(g.farm&&g.farm.own?'sim':'não')+'</b><span>Importadora</span><b>'+(g.imp&&g.imp.own?'sim':'não')+'</b><span>Salvo</span><b>'+ago(d.data().at)+'</b></div>'}}catch(e){sv='<p class="muted">Sem acesso ao jogo salvo.</p>'}
+ $('mbox').innerHTML='<div class="row"><h2 style="margin:0;flex:1">'+esc(p.name||'Jogador')+'</h2><button class="btn g" id="mx">Fechar</button></div>'+
+ '<div class="kv" style="margin-top:10px"><span>E-mail</span><b>'+esc(p.email||'—')+'</b><span>Entrou com</span><b>'+esc(p.prov||'—')+'</b><span>Local</span><b>'+esc(place(p))+'</b><span>Idioma</span><b>'+esc(p.lang||'—')+'</b><span>Código na vila</span><b>'+esc(p.code||'—')+'</b><span>Primeira vez</span><b>'+(p._first?new Date(p._first).toLocaleDateString('pt-BR'):'—')+'</b><span>Visto</span><b>'+ago(p._last)+'</b><span>Versão</span><b>'+esc(p.ver||'—')+'</b><span>Tempo de jogo</span><b>'+hrs(p.playSec).toFixed(1)+' h</b><span>Caixa</span><b>'+money(p.coins)+'</b><span>Caixa-forte</span><b>'+money(p.bank)+'</b><span>Clientes</span><b>'+(p.served||0)+'</b><span>Alertas</span><b>'+(p._flags.map(f=>tag(f[0],f[1])).join('')||'nenhum')+'</b><span>ID</span><b style="font-size:12px;word-break:break-all">'+esc(p.id)+'</b></div>'+sv+
+ '<h2>Ações</h2><div class="row"><input id="gv" type="number" placeholder="Valor (use - para tirar)" style="flex:1"><button class="btn" id="give">Dar/tirar dinheiro</button></div>'+
+ '<div class="row" style="margin-top:8px"><input id="br" placeholder="Motivo do bloqueio" style="flex:1"><button class="btn '+(p.banned?'g':'r')+'" id="ban">'+(p.banned?'Desbloquear':'Bloquear')+'</button></div>'+
+ '<div class="row" style="margin-top:8px"><button class="btn y" id="rst">Zerar o progresso</button></div><p id="am" class="muted"></p>';
+ $('mx').onclick=()=>m.style.display='none';
+ const ref=FS.doc(db,'players',id),op=o=>FS.setDoc(ref,{adminOp:Object.assign({id:'op'+Date.now(),at:Date.now()},o)},{merge:true});
+ $('give').onclick=async()=>{const v=Math.round(+$('gv').value);if(!v)return;if(!confirm((v>0?'Dar ':'Tirar ')+money(Math.abs(v))+' para '+(p.name||'o jogador')+'?'))return;try{await op({give:v});$('am').textContent='Pronto: o ajuste entra quando o jogador abrir o jogo com a conta.'}catch(e){$('am').textContent='Erro: '+e.code}};
+ $('ban').onclick=async()=>{const b=!p.banned;if(!confirm((b?'Bloquear ':'Desbloquear ')+(p.name||'o jogador')+'?'))return;try{await FS.setDoc(ref,{banned:b,banReason:b?($('br').value||'Uso indevido do jogo.'):''},{merge:true});p.banned=b;p._flags=flags(p);$('am').textContent=b?'Jogador bloqueado.':'Jogador desbloqueado.';renderPl();renderSus()}catch(e){$('am').textContent='Erro: '+e.code}};
+ $('rst').onclick=async()=>{if(!confirm('Zerar TODO o progresso de '+(p.name||'o jogador')+'? Não dá para desfazer.'))return;try{await op({reset:true,msg:'Seu jogo foi reiniciado pela equipe.'});$('am').textContent='Pronto: o jogo dele recomeça quando abrir com a conta.'}catch(e){$('am').textContent='Erro: '+e.code}}}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').style.display='none'});
+// ---------- navegação ----------
+$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('nav').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));['ov','pl','sus','ev','msg'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t))});
+$('q').oninput=()=>renderPl();
+$('csv').onclick=()=>{const rows=[['nome','email','entrou_com','local','visto','caixa','caixa_forte','clientes','alas','horas','alertas']].concat(P.map(p=>[p.name,p.email,p.prov,place(p),p._last?new Date(p._last).toISOString():'',p.coins||0,p.bank||0,p.served||0,p.exp||0,hrs(p.playSec).toFixed(2),p._flags.map(f=>f[0]).join('; ')]));
+ const csv=rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='jogadores-meu-mercado.csv';a.click()};
+$('msend').onclick=async()=>{const t=$('mtxt').value.trim();if(!t)return;try{await FS.setDoc(FS.doc(db,'config','global'),{msg:t,on:true,id:'m'+Date.now()});renderMsg()}catch(e){alert('Erro: '+e.code)}};
+$('moff').onclick=async()=>{try{await FS.setDoc(FS.doc(db,'config','global'),{on:false},{merge:true});renderMsg()}catch(e){alert('Erro: '+e.code)}};
+$('reload').onclick=()=>load().catch(()=>{});
+// ---------- login ----------
+(async()=>{if(!C){$('lmsg').textContent='Configuração do Firebase não encontrada.';return}
+ const B='https://www.gstatic.com/firebasejs/10.12.2/';const [A,AUm,FSm]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-auth.js'),import(B+'firebase-firestore.js')]);
+ FS=FSm;AU=AUm;const app=A.initializeApp(C);auth=AU.getAuth(app);db=FS.getFirestore(app);
+ $('gin').onclick=async()=>{try{const p=new AU.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await AU.signInWithPopup(auth,p)}catch(e){$('lmsg').textContent='Não deu para entrar: '+(e.code||e.message)}};
+ $('out').onclick=()=>AU.signOut(auth);
+ AU.onAuthStateChanged(auth,async u=>{if(!u){['nav','app','reload','out'].forEach(i=>$(i).classList.add('hide'));$('login').classList.remove('hide');$('lmsg').textContent='';return}
+  try{await load();$('login').classList.add('hide');['nav','app','reload','out'].forEach(i=>$(i).classList.remove('hide'))}
+  catch(e){$('lmsg').innerHTML='Esta conta ('+esc(u.email)+') não tem acesso de administrador.<br><span style="font-size:12px">ID: '+esc(u.uid)+'</span>';$('out').classList.remove('hide')}})})();
+</script>
+</body>
+</html>
