@@ -187,8 +187,8 @@ const PADS=[
  {k:'cesta',x:228,y:642,w:84,label:'Cesta maior',max:2,area:0,cost:l=>[80,200][l]},
  {k:'auto',x:312,y:642,w:84,label:'Autoatendimento',max:4,area:0,cost:l=>[500,800,1200,1800][l]},
  {k:'rapido',x:410,y:642,w:72,label:'Caixa rápido',max:2,area:1,cost:l=>[300,700][l]},
- {k:'tenis',x:488,y:642,w:72,label:'Patinete',titles:['Patinete 1 rodinha','Patinete 2 rodinhas'],max:2,area:1,cost:l=>[80,250][l],hideDone:1},
- {k:'foguete',x:488,y:642,w:72,label:'Patinete foguete',rocket:1,max:1,area:1,cost:()=>1000,showIf:()=>G.tenis>=2,need:()=>rocketOn()?'Ativo '+rocketLeft():null},
+ {k:'tenis',x:488,y:642,w:72,label:'Patins',titles:['Patins 1 rodinha','Patins 2 rodinhas'],max:2,area:1,cost:l=>[80,250][l],hideDone:1},
+ {k:'foguete',x:488,y:642,w:72,label:'Patins foguete',rocket:1,max:1,area:1,cost:()=>1000,showIf:()=>G.tenis>=2,need:()=>rocketOn()?'Ativo '+rocketLeft():null},
  {k:'propag',x:566,y:642,w:72,label:'Propaganda',max:2,area:1,cost:l=>[400,900][l]},
  {k:'barista',x:650,y:642,w:72,label:'Barista',max:1,area:2,cost:()=>500,need:()=>G.cafe?null:'Abra o café'},
  {k:'seg',x:806,y:642,w:70,label:'Segurança',titles:['Contratar segurança','2º segurança'],max:2,area:2,cost:l=>[700,1500][l]},
@@ -231,7 +231,7 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612092324';
+const GAME_VER='202612092328';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 
@@ -251,11 +251,11 @@ setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibil
 // escolher personagem e veículo
 {const box=document.createElement('div');box.id='pers';box.style.cssText='position:fixed;inset:0;z-index:250;display:none;align-items:center;justify-content:center;background:rgba(10,25,20,.55);padding:16px;font-family:Fredoka,sans-serif';
  document.body.appendChild(box);['pointerdown','touchstart','mousedown'].forEach(ev=>box.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
- const RN={pat:'🛴 Patinete',carpet:'🧞 Tapete voador',broom:'🧹 Vassoura voadora'},AVE=['🧑','👩','👧','👨','🧒'];
+ const RN={pat:'⛸ Patins',carpet:'🧞 Tapete voador',broom:'🧹 Vassoura voadora'},AVE=['🧑','👩','👧','👨','🧒'];
  function draw(){const o=ridesOwned(),cur=rideSel(),av=G.avatar|0;
   const b=(t,on,d)=>'<button data-v="'+d+'" style="border:0;border-radius:14px;padding:10px 12px;margin:4px;font:600 15px Fredoka,sans-serif;cursor:pointer;background:'+(on?'#1fb37c':'#eef3f0')+';color:'+(on?'#fff':'#173a2c')+'">'+t+'</button>';
   box.innerHTML='<div style="background:#fffdf6;border-radius:22px;padding:18px;max-width:380px;width:100%;color:#173a2c;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.25)"><h3 style="margin:0 0 8px">🎭 Seu personagem</h3><div>'+AVNAMES.map((n,i)=>b(AVE[i]+' '+n,i===av,'a'+i)).join('')+'</div>'+
-  '<h3 style="margin:14px 0 8px">Veículo</h3><div>'+(o.length?o.map(k=>b(RN[k]+(k==='pat'?' '+G.tenis+' rod.':''),k===cur,'r'+k)).join(''):'<p style="font-size:14px;color:#5a6b62">Compre o patinete (e depois o tapete e a vassoura) para escolher aqui.</p>')+'</div>'+
+  '<h3 style="margin:14px 0 8px">Veículo</h3><div>'+(o.length?o.map(k=>b(RN[k]+(k==='pat'?' '+G.tenis+' rod.':''),k===cur,'r'+k)).join(''):'<p style="font-size:14px;color:#5a6b62">Compre os patins (e depois o tapete e a vassoura) para escolher aqui.</p>')+'</div>'+
   '<p style="font-size:12px;color:#5a6b62;margin:10px 0 0">A velocidade é sempre a do melhor item que você tem. O foguete aparece enquanto está ligado.</p>'+b('Fechar',false,'x')+'</div>';
   box.querySelectorAll('button').forEach(x=>x.onclick=e=>{e.stopPropagation();const v=x.dataset.v;if(v==='x'){box.style.display='none';return}
    if(v[0]==='a'){G.avatar=+v.slice(1);window.__rebuildMe&&window.__rebuildMe()}else G.rideSel=v.slice(1);save();draw()})}
@@ -1213,16 +1213,19 @@ function build3D(){
   [[-.58,.45],[.58,.45],[-.58,-.5],[.58,-.5]].forEach(([x,z])=>{const w=mesh(cyl(.22,.22,.16,14),'#1f2126',x,.22,z);w.rotation.z=Math.PI/2;w.userData.wheel=1;f.add(w)});
   f.add(mesh(box(.14,.1,.04),'#fff6c2',-.4,.62,.76,{noCast:true}));f.add(mesh(box(.14,.1,.04),'#fff6c2',.4,.62,.76,{noCast:true}));
   return f}
- function makeSkates(k){const g=new THREE.Group(),flames=[];const col=k==='r'?'#e8453c':k==='2'?'#2f9e5b':'#3d86d9';
-  g.add(mesh(box(.3,.05,.9),col,0,.12,0));g.add(mesh(box(.26,.012,.8),'#1f2126',0,.152,0));
-  const ws=k==='1'?[0]:[-.36,.36];ws.forEach(z=>{const w=mesh(cyl(k==='1'?.11:.08,k==='1'?.11:.08,.08,14),'#1f2126',0,k==='1'?.11:.08,z);w.rotation.z=Math.PI/2;g.add(w);
-   const hub=mesh(cyl(.04,.04,.09,10),'#c9cdd3',0,k==='1'?.11:.08,z);hub.rotation.z=Math.PI/2;g.add(hub)});
-  const col2=mesh(cyl(.03,.03,1.05,10),'#c9cdd3',0,.65,.43);col2.rotation.x=-.12;g.add(col2);
-  const bar=mesh(cyl(.025,.025,.55,10),'#2a2d33',0,1.16,.5);bar.rotation.z=Math.PI/2;g.add(bar);
-  for(const x of[-.27,.27]){const gr=mesh(cyl(.035,.035,.12,10),col,x,1.16,.5);gr.rotation.z=Math.PI/2;g.add(gr)}
-  if(k==='r'){for(const x of[-.1,.1]){const tb=mesh(cyl(.06,.06,.3,12),'#9aa0a8',x,.22,-.5);tb.rotation.x=Math.PI/2;g.add(tb);
-    const fl=new THREE.Mesh(new THREE.ConeGeometry(.06,.35,12),new THREE.MeshBasicMaterial({color:'#ffb020',transparent:true,opacity:.9}));fl.rotation.x=-Math.PI/2;fl.position.set(x,.22,-.82);g.add(fl);flames.push(fl)}}
-  g.scale.setScalar(1.9);g.userData.flames=flames;return g}
+ function skateFoot(k,flames){const g=new THREE.Group();const col=k==='r'?'#e8453c':k==='2'?'#2f9e5b':'#3d86d9';
+  g.add(mesh(box(.17,.07,.42),col,0,.1,.03));g.add(mesh(box(.15,.16,.16),col,0,.2,-.1));g.add(mesh(box(.172,.03,.44),'#ffffff',0,.14,.03));
+  const ws=k==='1'?[.03]:[-.12,.18];ws.forEach(z=>{const r=k==='1'?.075:.06;const w=mesh(cyl(r,r,.06,14),'#1f2126',0,r,z);w.rotation.z=Math.PI/2;g.add(w);const h=mesh(cyl(r*.5,r*.5,.065,10),'#f2c230',0,r,z);h.rotation.z=Math.PI/2;g.add(h)});
+  if(k==='r'){const tb=mesh(cyl(.05,.05,.24,10),'#9aa0a8',0,.2,-.25);tb.rotation.x=Math.PI/2;g.add(tb);
+   const fl=new THREE.Mesh(new THREE.ConeGeometry(.05,.3,10),new THREE.MeshBasicMaterial({color:'#ffb020',transparent:true,opacity:.9}));fl.rotation.x=-Math.PI/2;fl.position.set(0,.2,-.52);g.add(fl);flames.push(fl)}
+  return g}
+ // patins nos dois pés (presos nas pernas do boneco, para mexer junto quando patina)
+ function makeSkates(k,S){const g=new THREE.Group(),flames=[];g.userData.flames=flames;g.userData.feet=[];
+  const bones=S&&S.legLb&&S.legRb?[S.legLb,S.legRb]:null;
+  [-.15,.15].forEach((x,i)=>{const f=skateFoot(k,flames);
+   if(bones){const sc=S.sc||1;f.scale.setScalar(2.1/sc);f.position.set(0,-((S.hipY||0)-.05)/sc,0);bones[i].add(f)}else{f.scale.setScalar(1.5);f.position.x=x;g.add(f)}
+   g.userData.feet.push(f)});
+  return g}
  function makeRide(k){const g=new THREE.Group();
   if(k==='carpet'){g.add(mesh(box(1.5,.05,1.1),'#c0392b',0,0,0));g.add(mesh(box(1.54,.06,.08),'#f5c03b',0,.01,.55));g.add(mesh(box(1.54,.06,.08),'#f5c03b',0,.01,-.55));g.add(mesh(box(.08,.06,1.1),'#f5c03b',.75,.01,0));g.add(mesh(box(.08,.06,1.1),'#f5c03b',-.75,.01,0));
    for(let i=0;i<4;i++)g.add(mesh(box(.04,.02,.18),'#f5c03b',-.6+i*.4,.0,.66))}
@@ -1235,7 +1238,8 @@ function build3D(){
   const g=new THREE.Group(),m=SkeletonUtils.clone(src.scene),sc=1.75/(src.fit.h||1);m.scale.setScalar(sc);m.position.y=-src.fit.y0*sc;g.add(m);
   m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
   const mixer=new THREE.AnimationMixer(m),acts={};src.anims.forEach(c=>acts[c.name]=mixer.clipAction(c));
-  const S={g,model:true,mixer,acts,cur:null,armR:m.getObjectByName('arm-right'),sc};
+  const S={g,model:true,mixer,acts,cur:null,armR:m.getObjectByName('arm-right'),sc,legLb:m.getObjectByName('leg-left'),legRb:m.getObjectByName('leg-right')};
+  if(S.legLb){g.updateMatrixWorld(true);const v=new THREE.Vector3();S.legLb.getWorldPosition(v);S.hipY=v.y}
   const MAPN={walk:'Walk',sprint:'Run',idle:'Idle','holding-both':'Idle',sit:'Idle',drive:'Idle'};
   S.play=(n,ts)=>{if(!acts[n])n=MAPN[n]||'Idle';if(!acts[n])return;if(S.cur===n){acts[n].timeScale=ts||1;return}const a=acts[n];a.reset();a.timeScale=ts||1;a.fadeIn(.15).play();if(S.cur&&acts[S.cur])acts[S.cur].fadeOut(.15);S.cur=n};S.base=m.position.y;
   S.play('idle');
@@ -1272,15 +1276,16 @@ function build3D(){
   if(wantFork&&!S.fork){S.fork=makeForklift();S.g.add(S.fork);S.carry.position.set(0,.3,1.45);if(S.model)S.g.children[0].position.y+=.55;else S.g.children.forEach(ch=>{if(ch!==S.fork&&ch!==S.carry)ch.position.y+=.55})}
   if(S.fork){S.fork.children.forEach(w=>{if(w.userData.wheel)w.rotation.x+=o.mv?dt*8:0})}
   if(o.anim==='sit')S.yaw=Math.PI;
-  if(kind==='me'){const rs=rideSel();const sk=rocketOn()?'r':rs==='pat'?String(G.tenis):'';if(S.skK!==sk){S.skK=sk;if(S.skate){S.g.remove(S.skate);S.skate=null}if(sk){S.skate=makeSkates(sk);S.g.add(S.skate)}}
+  if(kind==='me'){const rs=rideSel();const sk=rocketOn()?'r':rs==='pat'?String(G.tenis):'';if(S.skK!==sk){S.skK=sk;if(S.skate){S.g.remove(S.skate);(S.skate.userData.feet||[]).forEach(f=>f.parent&&f.parent.remove(f));S.skate=null}if(sk){S.skate=makeSkates(sk,S);S.g.add(S.skate)}}
    if(S.skate&&S.skate.userData.flames)S.skate.userData.flames.forEach(f=>{const s=.7+Math.random()*.6;f.scale.set(1,s,1);f.visible=o.mv})}
   if(kind==='me'){const rk=rocketOn()?'':(rideSel()==='broom'||rideSel()==='carpet')?rideSel():'';if(S.rideK!==rk){S.rideK=rk;if(S.ride){S.g.remove(S.ride);S.ride=null}
     if(rk){S.ride=makeRide(rk);S.g.add(S.ride)}const body=S.model?S.g.children[0]:null;if(body)body.position.y=(S.base||0)+(rk?.38:0)}
-   {const body=S.model?S.g.children[0]:null;const want=(S.base||0)+(S.rideK?.38:S.skK?.31:0);if(body&&Math.abs(body.position.y-want)>.001)body.position.y=want}
+   {const body=S.model?S.g.children[0]:null;const want=(S.base||0)+(S.rideK?.38:S.skK?.2:0);if(body&&Math.abs(body.position.y-want)>.001)body.position.y=want}
    if(S.ride){S.ride.position.y=.18+Math.sin(T*3)*.05;S.ride.rotation.z=Math.sin(T*2.2)*.04}
    if(G.items.wand&&!S.wand){S.wand=new THREE.Group();const st0=mesh(cyl(.025,.03,.6,6),'#3b2a1e',0,0,0);S.wand.add(st0);const st=mesh(sph(.09),'#ffd23f',0,.33,0,{noCast:true});st.material=new THREE.MeshBasicMaterial({color:'#ffd23f'});S.wand.add(st);
     if(S.armR){S.wand.scale.setScalar(1/(S.sc||1));S.wand.position.set(0,-WAND_OFF/(S.sc||1),.18/(S.sc||1));S.wand.rotation.x=Math.PI/2.4;S.armR.add(S.wand)}else{S.wand.position.set(.45,1.05,.15);S.wand.rotation.z=-.5;S.g.add(S.wand)}}}
-  if(S.model){if(S.fork)S.play('drive');else if(o.anim)S.play(o.anim);else if(S.rideK)S.play(n?'holding-both':'idle');else if(o.mv)S.play(kind==='me'?'sprint':'walk',kind==='me'?1.1:1.2);else S.play(n?'holding-both':'idle');S.mixer.update(dt)}
+  if(S.model){if(S.fork)S.play('drive');else if(o.anim)S.play(o.anim);else if(S.rideK)S.play(n?'holding-both':'idle');else if(o.mv)S.play(kind==='me'&&!S.skK?'sprint':'walk',kind==='me'?(S.skK?.75:1.1):1.2);else S.play(n?'holding-both':'idle');S.mixer.update(dt);
+   if(kind==='me'){const bd=S.g.children[0];if(bd){const tz=(S.skK&&o.mv)?Math.sin(T*4.5)*.14:0;bd.rotation.z+=(tz-bd.rotation.z)*Math.min(1,dt*10)}}}
   else if(o.mv){S.ph+=dt*13;const s=Math.sin(S.ph);S.legL.rotation.x=s*.6;S.legR.rotation.x=-s*.6;S.torso.position.y=.76+Math.abs(s)*.05}else{S.legL.rotation.x*=.8;S.legR.rotation.x*=.8;S.torso.position.y=.76}
   if(key!==S.key){S.key=key;while(S.carry.children.length)S.carry.remove(S.carry.children[0]);
    if(n){for(let k=0;k<n;k++){const m=c.box?cartonMesh(c.k):prodMesh(c.k,1.25,k);if(c.box){m.scale.set(1.2,1,1.1);m.position.y=k*.36}else{m.position.y=k*.3}m.traverse(q=>q.castShadow=true);S.carry.add(m)}}
