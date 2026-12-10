@@ -117,6 +117,7 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
     <button id="mapbtn" type="button">🗺 Mapa</button>
     <button id="theme" type="button">Cores</button>
     <button id="instB" type="button" style="pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#1fb37c;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer">📲 Instalar na tela</button>
+    <button id="updB" type="button" style="pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#2f7fd1;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer">🔄 Atualizar jogo</button>
     <button id="persB" type="button" style="pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#fff;color:#173a2c;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer">🎭 Personagem e veículo</button>
     <button id="reset" type="button">Recomeçar</button>
   </div>
@@ -231,9 +232,11 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612092359';
+const GAME_VER='202612100014';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
-setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
+setTimeout(verCheck,3000);setInterval(verCheck,120000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});addEventListener('pageshow',()=>verCheck());addEventListener('focus',()=>verCheck());addEventListener('online',()=>verCheck());
+setTimeout(()=>{const b=document.getElementById('updB');if(!b)return;if(!GAME_VER.startsWith('__'))b.textContent='🔄 Atualizar jogo · v'+GAME_VER.slice(4,8)+'.'+GAME_VER.slice(8);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();forceUpdate()})},0);
+function forceUpdate(){save();cloudPush();toast('Atualizando o jogo...','');setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()),900)}
 
 // instalar o jogo como app na tela do celular
 {let deferred=null;const ib=document.getElementById('instB');
