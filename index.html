@@ -3,6 +3,7 @@
 <head>
 <script>window.FB_CFG={apiKey:"AIzaSyCVGBG-EOkbjY8JmG1djxA6thBdPdUHV9w",authDomain:"meu-mercado-982a1.firebaseapp.com",projectId:"meu-mercado-982a1",storageBucket:"meu-mercado-982a1.firebasestorage.app",messagingSenderId:"711665189348",appId:"1:711665189348:web:5811acc644b792682e47f1"};</script>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Meu Mercado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,7 +26,8 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
 <style>
 #game{position:fixed;inset:0;touch-action:none;overflow:hidden}
 #game canvas{display:block;touch-action:none}
-.hud{position:absolute;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 0;display:flex;gap:8px;align-items:center;pointer-events:none;flex-wrap:wrap}
+.hud{position:absolute;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 0;display:flex;gap:8px;align-items:center;pointer-events:none;flex-wrap:nowrap}
+.hud .pill{flex-shrink:1;min-width:0}@media(max-width:480px){.hud .pill small{display:none}.hud .pill{padding:6px 10px}}#menuB{flex-shrink:0}
 .pill{background:rgba(255,255,255,.94);border-radius:999px;padding:6px 14px 6px 8px;font-weight:700;font-size:18px;display:flex;align-items:center;gap:7px;box-shadow:0 3px 0 rgba(0,0,0,.18);white-space:nowrap}
 .pill small{font-size:13px;font-weight:600;color:#4a6b5d}
 .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;color:#fff}
@@ -34,6 +36,11 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
 .ic.ppl{background:#3d86d9}
 .ic.ppl::after{content:"";width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 9px 0 2px #fff;transform:translateY(-3px)}
 .sp{flex:1}
+#menuB{pointer-events:auto;font:700 15px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 16px;min-height:40px;background:#fff;color:#173a2c;box-shadow:0 3px 0 rgba(0,0,0,.22);cursor:pointer;position:relative}
+#menuDot{position:absolute;top:2px;right:4px;width:10px;height:10px;border-radius:50%;background:#e8453c;display:none}
+#menuP{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 50px);right:12px;z-index:40;display:none;flex-direction:column;gap:8px;padding:10px;min-width:200px;background:rgba(255,255,255,.97);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:auto}
+#menuP.on{display:flex}
+#menuP>button{width:100%;justify-content:flex-start;text-align:left;margin:0!important;min-height:42px!important;font-size:15px!important}
 #gbtn{pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#fff;color:#1f1f1f;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer}
 #fbbtn{pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#1877f2;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer}
 #gbtn.in{background:rgba(255,255,255,.75);font-weight:600}
@@ -75,13 +82,33 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
 #toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:#fff;border-radius:20px;padding:16px 22px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.2);display:none;pointer-events:none;max-width:86vw}
 #toast b{display:block;font-size:22px;color:#7b4fd6}#toast span{font-size:16px;color:#173a2c}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:600;text-align:center;padding:24px}
+#intro{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;background:linear-gradient(160deg,#1fb37c 0%,#13795a 55%,#0d4f3b 100%);font-family:Fredoka,sans-serif;color:#fff;padding:20px;overflow:auto}
+#intro .box{width:min(440px,100%);text-align:center;margin:auto}
+#intro h1{font-size:44px;margin:0;letter-spacing:1px;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+#intro .sub{font-size:16px;opacity:.9;margin:4px 0 22px}
+#intro .logo{font-size:84px;line-height:1;margin-bottom:6px;filter:drop-shadow(0 6px 0 rgba(0,0,0,.2))}
+#intro .ib{display:block;width:100%;border:0;border-radius:18px;padding:15px;margin:10px 0;font:700 19px Fredoka,sans-serif;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+#intro .ib.p{background:#f2c230;color:#3b2a00}#intro .ib.s{background:rgba(255,255,255,.95);color:#13795a}
+#intro .card{background:#fffdf6;color:#173a2c;border-radius:24px;padding:22px 20px 16px;box-shadow:0 8px 0 rgba(0,0,0,.25);text-align:center}
+#intro .art{font-size:58px;line-height:1.15;margin:0 0 8px}
+#intro .card h2{margin:0 0 8px;font-size:23px}#intro .card p{margin:6px 0;font-size:15.5px;line-height:1.45}
+#intro .card ul{text-align:left;margin:8px 0;padding-left:20px;font-size:15px;line-height:1.5}
+#intro .dots{display:flex;gap:6px;justify-content:center;margin:12px 0 4px}#intro .dots i{width:9px;height:9px;border-radius:50%;background:#cfd8d2}#intro .dots i.on{background:#1fb37c;width:22px;border-radius:9px}
+#intro .nav{display:flex;gap:8px;margin-top:10px}#intro .nav button{flex:1;border:0;border-radius:14px;padding:12px;font:700 16px Fredoka,sans-serif;cursor:pointer}
+#intro .nav .n{background:#1fb37c;color:#fff}#intro .nav .b{background:#e9ede9;color:#173a2c}
+#intro .skip{background:none;border:0;color:#fff;opacity:.85;font:600 14px Fredoka,sans-serif;margin-top:12px;cursor:pointer;text-decoration:underline}
+#intro .soon{display:inline-block;background:#f2c230;color:#3b2a00;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
 </style>
+<div id="intro"><div class="box" id="introBox"></div></div>
 <div id="game">
   <div id="load">Carregando o mercado...</div>
   <div class="hud">
     <span class="pill"><span class="ic cash"></span><span id="coins">0</span></span>
     <span class="pill"><span class="ic ppl"></span><span id="served">0</span><small>clientes</small></span>
     <span class="sp"></span>
+    <button id="menuB" type="button">☰ Menu<i id="menuDot"></i></button>
+  </div>
+  <div id="menuP">
     <button id="gbtn" type="button" hidden>Entrar com Google</button>
     <button id="fbbtn" type="button" hidden>Entrar com Facebook</button>
     <button id="vbtn" type="button" hidden>🏘 Vila</button>
@@ -145,7 +172,7 @@ const BOX=25;
 const COUNTER=[{x:30,y:494,w:120,h:24},{x:236,y:494,w:120,h:24},{x:430,y:494,w:120,h:24},{x:650,y:494,w:110,h:24},{x:766,y:494,w:110,h:24}],STAFF=[{x:92,y:474},{x:296,y:474},{x:492,y:474},{x:712,y:474},{x:828,y:474}];
 const CL=[0,1,2,7,8],ctrIdx=q=>CL.indexOf(q),ctrOpen=i=>i===0||(i===1&&G.cx2)||(i===2&&G.cx3&&G.exp>=1)||(i===3&&G.cx4&&G.exp>=2)||(i===4&&G.cx5&&G.exp>=2);
 const KX=[156,244,330,96],KY=586,PILEOF=l=>l<2?l:l===2?5:l===7?4:l===8?6:2;
-const PILE=[{x:176,y:500},{x:222,y:508},{x:40,y:560},{x:846,y:200},{x:672,y:446},{x:576,y:500},{x:788,y:446}];
+const PILE=[{x:176,y:500},{x:222,y:508},{x:40,y:560},{x:846,y:200},{x:672,y:446},{x:576,y:500},{x:788,y:446},{x:1500,y:700},{x:1000,y:696}];
 const QS=[[[92,548],[126,548],[160,548],[200,548],[200,582],[200,616],[200,650],[200,684]],
  [[296,548],[296,582],[330,582],[364,582],[364,548]],
  [[492,548],[492,582],[458,582],[526,582]]].concat(KX.map(x=>[[x,618],[x+(x<200?-26:26),618]]),[[[712,548],[712,582],[678,582],[746,582]],[[828,548],[828,582],[794,582],[862,582]]]);
@@ -171,10 +198,10 @@ const PADS=[
  {k:'tes',x:430,y:466,w:120,h:52,label:'Tesoureiro',titles:['Contratar tesoureiro','2º tesoureiro'],max:2,area:1,cost:l=>[8000,15000][l],showIf:()=>G.cx3&&G.fab&&G.fab.own},
  {k:'cx4',x:650,y:466,w:110,h:52,label:'Abrir caixa 4',max:1,area:2,cost:()=>1500,hideDone:1},
  {k:'cx5',x:766,y:466,w:110,h:52,label:'Abrir caixa 5',max:1,area:2,cost:()=>2500,hideDone:1,showIf:()=>G.cx4},
- {k:'park',x:726,y:642,w:72,label:'Estacionamento',titles:['Abrir estacionamento','+6 vagas','+6 vagas'],max:3,area:2,cost:l=>[1500,4000,9000][l]},
- {k:'dmoto',x:890,y:642,w:72,label:'Motos de entrega',titles:['1ª moto de entrega','2ª moto','3ª moto','4ª moto','5ª moto'],max:5,area:3,cost:l=>[1200,1800,2600,3600,5000][l],hideDone:1},
- {k:'dcarro',x:890,y:642,w:72,label:'Carros de entrega',titles:['1º carro de entrega','2º carro','3º carro','4º carro','5º carro'],max:5,area:3,cost:l=>[6000,8000,10000,13000,16000][l],hideDone:1,showIf:()=>G.dmoto>=5},
- {k:'dcam',x:890,y:642,w:72,label:'Caminhões de entrega',titles:['1º caminhão de entrega','2º caminhão','3º caminhão','4º caminhão','5º caminhão'],max:5,area:3,cost:l=>[20000,26000,33000,41000,50000][l],showIf:()=>G.dcarro>=5},
+ {k:'park',x:1370,y:642,w:72,label:'Estacionamento',titles:['Abrir estacionamento','+6 vagas','+6 vagas'],max:3,area:5,cost:l=>[1500,4000,9000][l]},
+ {k:'dmoto',x:726,y:642,w:72,label:'Motos de entrega',titles:['1ª moto de entrega','2ª moto','3ª moto','4ª moto','5ª moto'],max:5,area:3,cost:l=>[1200,1800,2600,3600,5000][l],hideDone:1},
+ {k:'dcarro',x:726,y:642,w:72,label:'Carros de entrega',titles:['1º carro de entrega','2º carro','3º carro','4º carro','5º carro'],max:5,area:3,cost:l=>[6000,8000,10000,13000,16000][l],hideDone:1,showIf:()=>G.dmoto>=5},
+ {k:'dcam',x:726,y:642,w:72,label:'Caminhões de entrega',titles:['1º caminhão de entrega','2º caminhão','3º caminhão','4º caminhão','5º caminhão'],max:5,area:3,cost:l=>[20000,26000,33000,41000,50000][l],showIf:()=>G.dcarro>=5},
  {k:'cafe',x:690,y:224,w:116,label:'Abrir cafeteria',max:1,area:2,cost:()=>500,hideDone:1}];
 PADS.forEach(p=>p.h=p.h||58);
 const OP={x:250,y:-94,w:84,h:58},TRUCKX=30;
@@ -186,10 +213,10 @@ const NAMES={caixa:'caixa',rep:'repositor',estoq:'estoquista'};
 function role(k){const s=STEPS[k].slice(0,G[k]);return{n:s.filter(a=>a[0]==='h').length,lv:1+s.filter(a=>a[0]==='l').length}}
 function roleTitle(k,step){const st=STEPS[k][step],r=role(k),nm=NAMES[k];if(!st)return'Equipe completa';return st[0]==='l'?'Nível '+(r.lv+1)+' '+nm:(r.n===0?'Contratar '+nm:(r.n+1)+'º '+nm)}
 
-function fresh(){const g={coins:0,served:0,pile:[0,0,0,0,0,0,0],items:{},exp:0,expPaid:0,orderPaid:0,padPaid:{},
+function fresh(){const g={coins:0,served:0,pile:[0,0,0,0,0,0,0,0,0],items:{},exp:0,expPaid:0,orderPaid:0,padPaid:{},
  sh:[{own:1,stock:4,lvl:0,paid:0,upPaid:0}],dep:PR.map((_,i)=>i===0?60:0),stall:[{d:0,u:0},{d:0,u:0}],truck:{st:'parked',x:TRUCKX,boxes:[0,0]}};
  KEYS.forEach(k=>{g[k]=0;g.padPaid[k]=0});return g}
-function normalize(s){if(s&&(s.sh||s.s)){const g=Object.assign(fresh(),s);if(typeof g.coins!=="number"||!isFinite(g.coins))g.coins=5000;if(g.bath||g.faxina){g.coins+=(g.bath?350:0)+(g.faxina?450:0)+((g.pile&&g.pile[4])||0);g.bath=0;g.faxina=0;if(g.pile)g.pile[4]=0}if(!(g.fabPaid>=0))g.fabPaid=0;if(!Array.isArray(g.pile))g.pile=[];while(g.pile.length<7)g.pile.push(0);if(Array.isArray(g.dep))g.dep=g.dep.map((v,i)=>PR[i]?Math.min(v,Math.round(PR[i].md*[1,1.5,2][g.big||0])):v);g.padPaid=Object.assign(fresh().padPaid,s.padPaid||{});
+function normalize(s){if(s&&(s.sh||s.s)){const g=Object.assign(fresh(),s);if(typeof g.coins!=="number"||!isFinite(g.coins))g.coins=5000;if(g.bath||g.faxina){g.coins+=(g.bath?350:0)+(g.faxina?450:0)+((g.pile&&g.pile[4])||0);g.bath=0;g.faxina=0;if(g.pile)g.pile[4]=0}if(!(g.fabPaid>=0))g.fabPaid=0;if(!Array.isArray(g.pile))g.pile=[];while(g.pile.length<9)g.pile.push(0);if(Array.isArray(g.dep))g.dep=g.dep.map((v,i)=>PR[i]?Math.min(v,Math.round(PR[i].md*[1,1.5,2][g.big||0])):v);g.padPaid=Object.assign(fresh().padPaid,s.padPaid||{});
  if(s.s&&!s.sh){g.sh=s.s.map(o=>({own:o.own,stock:o.stock,lvl:0,paid:o.paid||0,upPaid:0}));g.dep=s.s.map(o=>o.dep);delete g.s;if(g.caixa>=4)g.cx2=1}
  while(g.pile.length<6)g.pile.push(0);while(g.dep.length<PR.length)g.dep.push(0);if(!g.items)g.items={};if(g.auto>4)g.auto=4;if(!g.stall)g.stall=[{d:0,u:0},{d:0,u:0}];
  if(g.truck.st==='coming'){g.truck.st='parked';g.truck.x=TRUCKX}if(g.truck.st==='leaving')g.truck.st='away';return g}return null}
@@ -199,6 +226,45 @@ let SUBOPEN=false;
 function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createElement('iframe');f.src=url;f.id='subf';f.setAttribute('allow','fullscreen');
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
+// atualização automática: se o site tiver versão nova, recarrega
+const GAME_VER='202612092256';
+function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
+setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
+// menu: junta os botões de cima num só
+{const mb=document.getElementById('menuB'),mp=document.getElementById('menuP');
+ mb.addEventListener('pointerdown',e=>e.stopPropagation());mp.addEventListener('pointerdown',e=>e.stopPropagation());
+ mb.addEventListener('click',e=>{e.stopPropagation();mp.classList.toggle('on')});
+ mp.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>mp.classList.remove('on'),50)});
+ setInterval(()=>{const d=document.getElementById('mdot');document.getElementById('menuDot').style.display=d&&getComputedStyle(d).display!=='none'?'block':'none'},1000)}
+
+// ============ TELA DE INÍCIO E TOUR ============
+let INTRO=false;
+const TOUR=[
+ {a:'🛒👋',t:'Bem-vindo ao seu mercado!',h:'<p>Você começa com uma lojinha. Os clientes pegam produtos nas prateleiras e pagam no caixa. Você cobra, repõe e junta o dinheiro.</p><p>Arraste o dedo na tela para andar. Para comprar uma melhoria, fique parado em cima da placa.</p>'},
+ {a:'🧑‍💼🧺📦',t:'Monte a sua equipe',h:'<ul><li><b>Caixas</b> (até 5): cobram os clientes por você.</li><li><b>Repositores</b> (até 10): enchem as prateleiras.</li><li><b>Estoquistas</b>: descarregam o caminhão no estoque.</li><li><b>Gerente</b>: pede mercadoria e cuida da loja.</li><li><b>Seguranças</b> e <b>tesoureiros</b> para a loja grande.</li></ul>'},
+ {a:'🏬➡️🏬',t:'Faça a loja crescer',h:'<p>Amplie a loja até 5 alas, com seções novas: casa, brinquedos e máquinas. Abra café, autoatendimento, estacionamento pago e entregas em casa com motos, carros e caminhões.</p>'},
+ {a:'🏭💲',t:'Compre a sua fábrica',h:'<p>Com a loja grande, compre a fábrica. Sem ela, cada caminhão de mercadoria custa <b>65%</b> do preço de venda. Com a fábrica, cai para <b>45%</b>.</p><p>Os operários levam os insumos às máquinas, e o gerente de expedição manda tudo para o mercado sozinho.</p>'},
+ {a:'🌾🐄',t:'Depois, a fazenda',h:'<p>A fazenda planta frutas, trigo e milho e cria vacas e gado. Ela abastece a fábrica, e com as duas o custo cai para só <b>25%</b>.</p><p>Com tudo contratado, a fábrica e a fazenda trabalham até enquanto você está fora.</p>'},
+ {a:'🚢📦',t:'Importadora',h:'<p>Receba containers com toalhas, louças, panelas, brinquedos e eletrodomésticos. Os funcionários guardam tudo e mandam para o mercado.</p>'},
+ {a:'🏘️🕵️🏦',t:'A vila dos amigos',h:'<p>Entre com Google ou Facebook, adicione amigos e dispute o ranking.</p><p>À noite dá para <b>invadir a loja</b> de quem está dormindo: passe pelas câmeras, lasers e seguranças e leve 10% do caixa. Se for pego, paga fiança, advogado e indenização. Proteja-se com câmeras e com o <b>caixa-forte</b>.</p>'},
+ {a:'🗺️🚚🏙️',t:'E tem muito mais vindo',h:'<p><span class="soon">EM BREVE</span> Centro de distribuição, mercados em outras cidades, seu próprio banco, comércio entre os amigos da vila e eventos de Natal e Páscoa.</p><p><b>Agora é com você. Bora construir o seu império!</b></p>'}];
+let tourI=0;
+function introHome(){const has=(G.served||0)>0||(G.exp||0)>0;INTRO=true;const el=document.getElementById('intro');el.style.display='flex';
+ document.getElementById('introBox').innerHTML='<div class="logo">🛒</div><h1>Meu Mercado</h1><div class="sub">Do mercadinho ao império</div>'+
+  '<button class="ib p" id="inGo">'+(has?'Continuar':'Iniciar')+'</button><button class="ib s" id="inTour">Como funciona o jogo</button>';
+ document.getElementById('inGo').onclick=()=>introClose();
+ document.getElementById('inTour').onclick=()=>{tourI=0;tourShow()}}
+function tourShow(){const s=TOUR[tourI],last=tourI===TOUR.length-1;
+ document.getElementById('introBox').innerHTML='<div class="card"><div class="art">'+s.a+'</div><h2>'+s.t+'</h2>'+s.h+'<div class="dots">'+TOUR.map((_,i)=>'<i class="'+(i===tourI?'on':'')+'"></i>').join('')+'</div>'+
+  '<div class="nav">'+(tourI?'<button class="b" id="tB">Voltar</button>':'')+'<button class="n" id="tN">'+(last?'Começar a jogar':'Próximo')+'</button></div></div>'+(last?'':'<button class="skip" id="tS">Pular o tour</button>');
+ document.getElementById('tN').onclick=()=>{if(last){G.tourDone=1;save();introClose()}else{tourI++;tourShow()}};
+ const bb=document.getElementById('tB');if(bb)bb.onclick=()=>{tourI--;tourShow()};
+ const sk=document.getElementById('tS');if(sk)sk.onclick=()=>{G.tourDone=1;save();introClose()}}
+function playTour(){const f=document.createElement('iframe');f.id='tourF';f.src='tour.html';f.allow='autoplay';f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:400;background:#0d4f3b';document.body.appendChild(f)}
+addEventListener('message',e=>{if(e.data&&e.data.mm==='tourEnd'){const f=document.getElementById('tourF');if(f)f.remove();G.tourDone=1;save();introClose()}});
+function introClose(){INTRO=false;document.getElementById('intro').style.display='none';try{sessionStorage.setItem('mmIntro','1')}catch(e){}}
+setTimeout(()=>{let seen=false;try{seen=sessionStorage.getItem('mmIntro')==='1'}catch(e){}if(!seen)introHome()},0);
+
 function save(){if(SUBOPEN)return;G.savedAt=Date.now();const js=JSON.stringify(G);try{localStorage.setItem('meuMercado3d',js)}catch(e){}}
 function cloudPush(){if(!cloud||cloudBusy||SUBOPEN)return;const js=JSON.stringify(G);if(js===cloudLast)return;cloudBusy=true;
  cloud.set({v:js,at:G.savedAt||Date.now()}).then(()=>{cloudLast=js}).catch(()=>{}).finally(()=>{cloudBusy=false})}
@@ -207,7 +273,7 @@ function cloudPush(){if(!cloud||cloudBusy||SUBOPEN)return;const js=JSON.stringif
 // ===== login com Google (Firebase) — só ativo quando o site define window.FB_CFG =====
 const FB_CFG=window.FB_CFG||null;let fbUser=null,fbApi=null,fbOutArm=0;
 function updLogin(){const b=document.getElementById('gbtn'),fb=document.getElementById('fbbtn');if(!b)return;if(fb)fb.hidden=!FB_CFG||!!fbUser;if(!FB_CFG){b.hidden=true;return}b.hidden=false;
- if(fbUser){b.classList.add('in');b.textContent=fbOutArm?'Toque de novo para sair':'Sair ('+((fbUser.displayName||fbUser.email||'conta').split(' ')[0])+')'}
+ if(fbUser){b.classList.add('in');b.textContent='Sair da conta ('+((fbUser.displayName||fbUser.email||'conta').split(' ')[0])+')'}
  else{b.classList.remove('in');b.textContent='Entrar com Google'}}
 async function fbInit(){if(!FB_CFG)return;updLogin();
  try{const B='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -372,15 +438,29 @@ document.getElementById('mapa').addEventListener('click',e=>{e.stopPropagation()
 ['pointerdown','touchstart','mousedown'].forEach(ev=>document.getElementById('mapa').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 document.getElementById('mapbtn').addEventListener('click',e=>{e.stopPropagation();mapRender();document.getElementById('mapa').style.display='flex'});
 async function fbLogin(kind){if(!fbApi)return;const {auth,AU}=fbApi;
- if(fbUser){if(!fbOutArm){fbOutArm=1;updLogin();setTimeout(()=>{fbOutArm=0;updLogin()},3000);return}
-  save();cloudPush();fbOutArm=0;await AU.signOut(auth);return}
+ if(fbUser){save();cloudPush();await new Promise(r=>setTimeout(r,600));try{await AU.signOut(auth)}catch(e){}
+  try{sessionStorage.removeItem('mmIntro')}catch(e){}toast('Você saiu da conta','Seu progresso ficou salvo na nuvem.');setTimeout(()=>location.reload(),900);return}
+ // navegadores de dentro de apps (Instagram, Facebook, TikTok...) não deixam entrar com Google
+ const ua=navigator.userAgent||'';if(/FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|Snapchat|; wv\)/i.test(ua)){inAppHelp();return}
  const prov=kind==='fb'?new AU.FacebookAuthProvider():new AU.GoogleAuthProvider();if(kind!=='fb')prov.setCustomParameters({prompt:'select_account'});
- try{await AU.signInWithPopup(auth,prov)}catch(e){if(e&&e.code==='auth/account-exists-with-different-credential'){toast('Conta já existe','Esse e-mail já entrou pelo outro botão. Use o mesmo de antes.');return}if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request'){try{await AU.signInWithRedirect(auth,prov)}catch(_){}}}}
+ const slow=setTimeout(()=>{if(!fbUser)toast('Demorando para entrar?','Abra o jogo direto no Chrome (Android) ou Safari (iPhone) e tente de novo.')},20000);
+ try{await AU.signInWithPopup(auth,prov)}catch(e){const c=e&&e.code||'';
+  if(c==='auth/account-exists-with-different-credential')toast('Conta já existe','Esse e-mail já entrou pelo outro botão. Use o mesmo de antes.');
+  else if(c==='auth/popup-blocked')toast('O navegador bloqueou a janela','Permita pop-ups para este site ou abra no Chrome/Safari.');
+  else if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'){}
+  else if(c==='auth/unauthorized-domain'||c==='auth/operation-not-allowed')toast('Login indisponível agora','Estamos ajustando o login. Seu jogo continua salvo neste aparelho.');
+  else toast('Não deu para entrar','Abra o jogo direto no Chrome (Android) ou Safari (iPhone) e tente de novo.')}
+ finally{clearTimeout(slow)}}
+function inAppHelp(){const url=location.href.split('#')[0];try{navigator.clipboard&&navigator.clipboard.writeText(url)}catch(e){}
+ toast('Abra no navegador','Este app não deixa entrar com Google/Facebook. Toque nos 3 pontinhos e escolha "Abrir no navegador". O link foi copiado.')}
 let wandT=0,wandFx=null;
 let PKC=[],pkT=2,DLV=[];const parkV={},vehM=new Map();const CARCOL=['#e8453c','#3d86d9','#f2c230','#ffffff','#2b2b2b','#46b37b','#9b6ad6','#b9c0c8'];
 const DSPEC={moto:{cap:2,trip:30,fee:15},carro:{cap:4,trip:40,fee:30},cam:{cap:8,trip:55,fee:70}};
-const DSLOT=v=>v.k==='moto'?{x:21+v.i*1.3,z:39.8}:v.k==='carro'?{x:28+v.i*2.6,z:40.4}:{x:21.4+v.i*3.2,z:44.2};
-const PKX=[6.1,3.8,1.5,-.8,-3.1,-5.4,-7.7,-10,-12.3],PKSLOT=i=>({x:PKX[Math.floor(i/2)],z:i%2?45.6:40.2});
+const DSLOT=v=>v.k==='moto'?{x:45.6+v.i*1.4,z:22.6}:v.k==='carro'?{x:45.6+v.i*2.1,z:25.6}:{x:45.6+v.i*2.1,z:27.7};
+// estacionamento e expedição ficam DENTRO da loja (parte de baixo das alas 3 a 5), para o jogador recolher o dinheiro
+const PKSLOT=i=>({x:60.4+Math.floor(i/2)*2.1,z:i%2?29.4:23.6});
+// portões na fachada: expedição, saída e entrada do estacionamento (x em metros do 3D)
+const GATES=[[54.9,56.9],[57.6,59.6],[78.2,80]],LANE_D=55.9,LANE_OUT=58.6,LANE_IN=79.2;
 let G=load(),P,GER=null,THV=[],SEGS=[],TES=[],thiefT=600,REPS,ESS,FX,cust,fl,pc,fxT,T,saveT,hintT,spawnT,ci,cci,qn,pt,leaveT,stallOcc,seatOcc,stCl,faxClaim,TG=null,hintText='';
 function init(){
  P={x:200,y:300,mv:false,carry:{k:-1,n:0,box:false},id:'me'};
@@ -658,20 +738,20 @@ function update(dt){
  }
 
  // estacionamento pago
- if(G.park){const nS=G.park*6;PKC.forEach(c=>{c.t+=dt;
+ if(G.park&&G.exp>=5){const nS=G.park*6;PKC.forEach(c=>{c.t+=dt;
    if(c.st==='in'&&c.t>=c.dur){c.st='stay';c.t=0;c.dur=22+Math.random()*25}
-   else if(c.st==='stay'&&c.t>=c.dur){c.st='out';c.t=0;c.dur=3.2;G.coins+=6;mis('coins',6);float(15.5*U,49*U,'+$6 estacionamento','#1f8a3a')}});
+   else if(c.st==='stay'&&c.t>=c.dur){c.st='out';c.t=0;c.dur=6;G.pile[7]=(G.pile[7]||0)+6;float(PILE[7].x,PILE[7].y-30,'+$6 estacionamento','#1f8a3a')}});
   for(let i=PKC.length-1;i>=0;i--)if(PKC[i].st==='out'&&PKC[i].t>=PKC[i].dur)PKC.splice(i,1);
-  pkT-=dt;if(pkT<=0){pkT=7/G.park;const used=new Set(PKC.map(c=>c.slot)),free=[...Array(nS).keys()].filter(i=>!used.has(i));if(free.length){PKC.push({slot:pick(free),st:'in',t:0,dur:3.2,col:pick(CARCOL),id:'pk'+Math.random()})}}}
+  pkT-=dt;if(pkT<=0){pkT=7/G.park;const used=new Set(PKC.map(c=>c.slot)),free=[...Array(nS).keys()].filter(i=>!used.has(i));if(free.length){PKC.push({slot:pick(free),st:'in',t:0,dur:6,col:pick(CARCOL),id:'pk'+Math.random()})}}}
  // entregas em casa (motos, carros, caminhões)
  {const want=[['moto',G.dmoto||0],['carro',G.dcarro||0],['cam',G.dcam||0]];
   want.forEach(([k,n])=>{for(let i=DLV.filter(v=>v.k===k).length;i<n;i++)DLV.push({k,i,st:'park',t:Math.random()*2,items:[],id:'dv'+k+i})});
   DLV.forEach(v=>{const S=DSPEC[v.k];v.t+=dt;
-   if(v.st==='park'&&v.t>2){const avail=PR.map((_,p)=>p).filter(p=>G.dep[p]>=4);if(avail.length){v.items=[];for(let q=0;q<S.cap;q++){const p=pick(avail);if(G.dep[p]>0){G.dep[p]--;v.items.push(p)}}v.st='load';v.t=0}}
+   if(v.st==='park'&&v.t>5+(v.i%3)){const avail=PR.map((_,p)=>p).filter(p=>G.dep[p]>=4);if(avail.length){v.items=[];for(let q=0;q<S.cap;q++){const p=pick(avail);if(G.dep[p]>0){G.dep[p]--;v.items.push(p)}}v.st='load';v.t=0}}
    else if(v.st==='load'&&v.t>1.6){v.st='go';v.t=0}
-   else if(v.st==='go'&&v.t>3.2){v.st='away';v.t=0}
+   else if(v.st==='go'&&v.t>5){v.st='away';v.t=0}
    else if(v.st==='away'&&v.t>S.trip){v.st='back';v.t=0}
-   else if(v.st==='back'&&v.t>3.2){const pay=Math.round(v.items.reduce((a,p)=>a+PR[p].p,0)+S.fee);G.coins+=pay;mis('coins',pay);const sp=DSLOT(v);float(sp.x*U,(sp.z-2)*U,'Entrega +$'+pay,'#1f8a3a');v.items=[];v.st='park';v.t=0}})}
+   else if(v.st==='back'&&v.t>5){const pay=Math.round(v.items.reduce((a,p)=>a+PR[p].p,0)+S.fee);G.pile[8]=(G.pile[8]||0)+pay;const sp=DSLOT(v);float(sp.x*U,(sp.z-2)*U,'Entrega +$'+pay,'#1f8a3a');v.items=[];v.st='park';v.t=0}})}
  // itens especiais por meta
  ITEMS.forEach(it=>{if(G.exp>=it.need&&!G.items[it.k]){G.items[it.k]=1;toast('Você ganhou: '+it.n+'!',it.d);save()}});
  if(G.items.wand){wandT-=dt;if(wandT<=0){for(const j of OS){const d=SHD(j),s=shS(j),p=d.prod;if(s.stock<maxs(j)&&G.dep[p]>0&&dist(P,{x:d.x+70,y:d.y+30})<110){s.stock++;G.dep[p]--;wandFx={j,t:.6};wandT=.12;break}}}}
@@ -828,7 +908,8 @@ function build3D(){
   const ht=hazMat.map.clone();ht.needsUpdate=true;ht.repeat.set(3,1);const hz=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,.3),new THREE.MeshLambertMaterial({map:ht}));hz.rotation.x=-Math.PI/2;hz.position.set((x0+x1)/2,.006,6.1);scene.add(hz);
   backWall.add(...wallSeg(x0,x1,1.75,1.9,.5));
   const t2=awnT.clone();t2.needsUpdate=true;t2.wrapS=THREE.RepeatWrapping;t2.repeat.set((x1-x0)/8,1);const aw=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,.5),new THREE.MeshBasicMaterial({map:t2,transparent:true,toneMapped:false}));aw.position.set((x0+x1)/2,1.6,2.02);backWall.add(aw);
-  const g=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,.7,.12),glassMat);g.position.set((x0+x1)/2,.35,36.1);scene.add(g);scene.add(mesh(box(x1-x0,.12,.2),'#1fb37c',(x0+x1)/2,.74,36.1));
+  {let segs=[[x0,x1]];GATES.forEach(([a,b])=>{segs=segs.flatMap(([u,v])=>b<=u||a>=v?[[u,v]]:[[u,a],[b,v]].filter(([p,q])=>q-p>.05))});
+   segs.forEach(([a,b])=>{const g=new THREE.Mesh(new THREE.BoxGeometry(b-a,.7,.12),glassMat);g.position.set((a+b)/2,.35,36.1);scene.add(g);scene.add(mesh(box(b-a,.12,.2),'#1fb37c',(a+b)/2,.74,36.1))})}
   plant(x1-.7,7.2);plant(x1-.7,23.5);
   const S=SECTIONS[ar];if(S){const sg=plane(7.4,1.1,textTex(S.n,S.col,'#ffffff',640,96));sg.position.set((x0+x1)/2,1.15,2.04);backWall.add(sg);
    const rug=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0-1,26),new THREE.MeshBasicMaterial({color:S.col,transparent:true,opacity:.1,depthWrite:false}));rug.rotation.x=-Math.PI/2;rug.position.set((x0+x1)/2,.008,21);scene.add(rug)}}
@@ -1058,16 +1139,23 @@ function build3D(){
   const road=new THREE.Mesh(new THREE.PlaneGeometry(260,6),asp);road.rotation.x=-Math.PI/2;road.position.set(60,.004,53);road.receiveShadow=true;scene.add(road);
   for(let x=-60;x<180;x+=4){const m=mesh(box(2,.01,.16),'#f5d76e',x,.008,53,{noCast:true});scene.add(m)}
   const side=new THREE.Mesh(new THREE.PlaneGeometry(260,1.4),new THREE.MeshStandardMaterial({color:'#cfcbc2',roughness:.9}));side.rotation.x=-Math.PI/2;side.position.set(60,.006,49.6);scene.add(side);
-  const walk=new THREE.Mesh(new THREE.PlaneGeometry(6,12),new THREE.MeshStandardMaterial({color:'#cfcbc2',roughness:.9}));walk.rotation.x=-Math.PI/2;walk.position.set(10,.005,42.5);scene.add(walk);
-  const lot=new THREE.Mesh(new THREE.PlaneGeometry(31,10.8),asp);lot.rotation.x=-Math.PI/2;lot.position.set(.6,.003,43);lot.receiveShadow=true;scene.add(lot);parkV.lot=lot;
+  const fl=(x0,z0,x1,z1)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),new THREE.MeshStandardMaterial({color:'#5a5f68',roughness:.9}));m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,.012,(z0+z1)/2);m.receiveShadow=true;scene.add(m);return m};
+  const lot=fl(57.6,21.4,80,31.6);parkV.lot=lot;
   const lines=new THREE.Group();scene.add(lines);parkV.lines=lines;
-  for(let i=0;i<18;i++){const sl=PKSLOT(i);for(const dx of[-1.15,1.15]){const m=mesh(box(.08,.01,3.4),'#ffffff',sl.x+dx,.009,sl.z,{noCast:true});m.userData.i=i;lines.add(m)}}
-  const yard=new THREE.Mesh(new THREE.PlaneGeometry(22,11.6),asp);yard.rotation.x=-Math.PI/2;yard.position.set(30,.003,43.2);yard.receiveShadow=true;scene.add(yard);parkV.yard=yard;
-  const booth=new THREE.Group();booth.position.set(16.4,0,48.4);scene.add(booth);booth.add(mesh(box(1.2,1.8,1.2),'#f2f2ec',0,.9,0));booth.add(mesh(box(1.4,.15,1.4),'#e8453c',0,1.9,0));
-  booth.add(mesh(box(.9,.5,.05),'#7fb6d6',0,1.25,.61));const arm=mesh(box(3,.1,.1),'#e8453c',-1.6,1,0);booth.add(arm);parkV.booth=booth;parkV.arm=arm;
-  const pl=plane(4.6,1,textTex('ESTACIONAMENTO $','#2f6fd0','#ffffff',512,96),true,.012);pl.position.set(10,.012,37.4);scene.add(pl);parkV.sign=pl;
-  const dl=plane(5.4,1,textTex('EXPEDIÇÃO · ENTREGAS','#e8453c','#ffffff',512,96),true,.012);dl.position.set(30,.012,37.4);scene.add(dl);parkV.dsign=dl;
-  const dock=new THREE.Group();dock.position.set(36,0,38);scene.add(dock);for(let q=0;q<6;q++)dock.add(mesh(box(.7,.5,.7),'#c98a4a',(q%3)*.75,.25+Math.floor(q/3)*.5,0));parkV.dock=dock}
+  for(let i=0;i<18;i++){const sl=PKSLOT(i);for(const dx of[-1.15,1.15]){const m=mesh(box(.08,.01,3.2),'#ffffff',sl.x+dx,.02,sl.z,{noCast:true});m.userData.i=i;lines.add(m)}}
+  const yard=fl(44.6,21.4,55.4,31.6);parkV.yard=yard;
+  for(let x=44.8;x<55.4;x+=1.1){const m=mesh(box(.55,.01,.14),'#f2c230',x,.02,24.1,{noCast:true});scene.add(m);m.userData.dk=1;parkV.yardMarks=(parkV.yardMarks||[]);parkV.yardMarks.push(m)}
+  // pátio de fora: pista que liga os portões da loja até a rua
+  const apron=new THREE.Mesh(new THREE.PlaneGeometry(26,13.4),asp);apron.rotation.x=-Math.PI/2;apron.position.set(67.5,.007,43);apron.receiveShadow=true;scene.add(apron);parkV.apron=apron;
+  const booth=new THREE.Group();scene.add(booth);parkV.booth=booth;parkV.arms=[];
+  [[LANE_IN,'ENTRADA','#2f9e5b',1],[LANE_OUT,'SAÍDA','#e8453c',-1],[LANE_D,'EXPEDIÇÃO','#f2a33a',0]].forEach(([x,t,c,dir])=>{const gb=new THREE.Group();gb.position.set(x,0,37.3);booth.add(gb);
+   gb.add(mesh(box(.5,1.1,.5),'#f2f2ec',1.25,.55,0));gb.add(mesh(box(.6,.1,.6),c,1.25,1.12,0));const arm=new THREE.Group();arm.position.set(1.05,.95,0);gb.add(arm);arm.add(mesh(box(2.1,.09,.09),'#f2f2ec',-1.05,0,0));for(let q=0;q<3;q++)arm.add(mesh(box(.3,.1,.1),c,-.35-q*.7,0,0));parkV.arms.push({arm,x});
+   const sg=plane(2.4,.55,textTex(t,c,'#ffffff',256,64),true,.02);sg.position.set(x,.02,39.6);booth.add(sg);
+   for(let k=0;k<3;k++){const ar=new THREE.Mesh(new THREE.ConeGeometry(.35,.8,3),new THREE.MeshBasicMaterial({color:'#ffffff'}));ar.rotation.x=dir>0?-Math.PI/2:Math.PI/2;ar.position.set(x,.03,42+k*2.2);ar.scale.set(1,1,.15);if(dir)booth.add(ar)}});
+  parkV.arm=new THREE.Object3D();
+  const pl=plane(5,1,textTex('ESTACIONAMENTO $','#2f6fd0','#ffffff',512,96),true,.025);pl.position.set(68.5,.025,26.5);scene.add(pl);parkV.sign=pl;
+  const dl=plane(5.4,1,textTex('EXPEDIÇÃO · ENTREGAS','#e8453c','#ffffff',512,96),true,.025);dl.position.set(50,.025,21.9);scene.add(dl);parkV.dsign=dl;
+  const dock=new THREE.Group();dock.position.set(53.6,0,22.6);scene.add(dock);for(let q=0;q<6;q++)dock.add(mesh(box(.6,.45,.6),'#c98a4a',(q%3)*.65,.23+Math.floor(q/3)*.45,0));parkV.dock=dock}
  const pallet=new THREE.Group();scene.add(pallet);pallet.add(mesh(box(6.4,.14,1.3),'#b88a52',3.2,.07,0,{recv:true}));
  const pCartons=[];for(let k=0;k<12;k++){const cm=cartonMesh(0);cm.position.set(.5+(k%6)*1.04,.14+Math.floor(k/6)*.36,0);cm.scale.set(1.6,1,1.8);pallet.add(cm);pCartons.push(cm)}
  const palletRing=new THREE.Mesh(new THREE.PlaneGeometry(7,1.9),new THREE.MeshBasicMaterial({color:'#3fae78',transparent:true,opacity:.28,depthWrite:false}));palletRing.rotation.x=-Math.PI/2;palletRing.position.set(3.2,.02,0);pallet.add(palletRing);
@@ -1177,22 +1265,22 @@ function build3D(){
  let wallOp=1;
 
  function syncVehicles(dt){const seen=new Set();
-  parkV.lot.visible=parkV.booth.visible=parkV.sign.visible=G.park>0;parkV.lines.children.forEach(m=>m.visible=m.userData.i<(G.park||0)*6);
-  const anyD=(G.dmoto||0)+(G.dcarro||0)+(G.dcam||0)>0;parkV.yard.visible=parkV.dsign.visible=parkV.dock.visible=anyD;
+  const pkOn=G.park>0&&G.exp>=5;parkV.lot.visible=parkV.sign.visible=pkOn;parkV.lines.children.forEach(m=>m.visible=pkOn&&m.userData.i<(G.park||0)*6);
+  const anyD=(G.dmoto||0)+(G.dcarro||0)+(G.dcam||0)>0;parkV.yard.visible=parkV.dsign.visible=parkV.dock.visible=anyD;parkV.booth.visible=parkV.apron.visible=anyD||pkOn;(parkV.yardMarks||[]).forEach(m=>m.visible=anyD);
   const lerp=(a,b,t)=>a+(b-a)*Math.max(0,Math.min(1,t));
   function pathPos(pts,t){const L=[];let tot=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);L.push(d);tot+=d}
    let r=Math.max(0,Math.min(1,t))*tot;for(let i=1;i<pts.length;i++){if(r<=L[i-1]||i===pts.length-1){const f=L[i-1]?Math.min(1,r/L[i-1]):1;return{x:lerp(pts[i-1][0],pts[i][0],f),z:lerp(pts[i-1][1],pts[i][1],f),a:Math.atan2(pts[i][1]-pts[i-1][1],pts[i][0]-pts[i-1][0])}}r-=L[i-1]}return{x:pts[0][0],z:pts[0][1],a:0}}
   function get(id,mk){let o=vehM.get(id);if(!o){o=mk();scene.add(o);vehM.set(id,o)}seen.add(id);return o}
   let armUp=false;
-  PKC.forEach(c=>{const sl=PKSLOT(c.slot),inP=[[-30,52],[16.4,52],[16.4,42.9],[sl.x,42.9],[sl.x,sl.z]],outP=[[sl.x,sl.z],[sl.x,42.9],[16.4,42.9],[16.4,54],[90,54]];
+  PKC.forEach(c=>{const sl=PKSLOT(c.slot),inP=[[20,52.3],[LANE_IN,52.3],[LANE_IN,26.5],[sl.x,26.5],[sl.x,sl.z]],outP=[[sl.x,sl.z],[sl.x,26.5],[LANE_OUT,26.5],[LANE_OUT,53.7],[110,53.7]];
    const o=get(c.id,()=>makeCar(c.col));let q;if(c.st==='in')q=pathPos(inP,c.t/c.dur);else if(c.st==='out')q=pathPos(outP,c.t/c.dur);else q={x:sl.x,z:sl.z,a:-Math.PI/2};
-   if(c.st!=='stay'){o.userData.spin(dt*6);const nearB=Math.hypot(q.x-16.4,q.z-50)<4;if(nearB)armUp=true}
+   if(c.st!=='stay'){o.userData.spin(dt*6);if(q.z>33&&q.z<41)armUp=true}
    o.position.set(q.x,0,q.z);o.rotation.y=-q.a});
-  parkV.arm.rotation.z=armUp?-1.2:0;parkV.arm.position.x=armUp?-.3:-1.6;parkV.arm.position.y=armUp?1.9:1;
-  DLV.forEach(v=>{const sl=DSLOT(v),mk=v.k==='moto'?()=>makeMoto(pick(['#e8453c','#2f9e5b'])):v.k==='carro'?()=>{const c=makeCar('#ffffff');const t=plane(1.6,.5,textTex('ENTREGA','#e8453c','#ffffff',256,64),false);t.rotation.set(0,0,0);t.position.set(0,.7,.86);c.add(t);return c}:()=>{const t=makeBoxTruck({len:3.2,brand:'ENTREGAS'});t.scale.setScalar(.85);return t};
-   const o=get(v.id,mk),off=v.k==='cam'?-2.4:0;
-   const pts=[[sl.x,sl.z+off],[sl.x,53.2],[95,53.2]];let q,vis=true;
-   if(v.st==='go')q=pathPos(pts,v.t/3.2);else if(v.st==='back')q=pathPos([...pts].reverse(),v.t/3.2);else if(v.st==='away'){q={x:95,z:53,a:0};vis=false}else q={x:sl.x,z:sl.z+off,a:Math.PI/2};
+  (parkV.arms||[]).forEach(a=>{const near=[...vehM.values()].some(o=>o.visible&&Math.abs(o.position.x-a.x)<1.6&&o.position.z>33.5&&o.position.z<41);a.arm.rotation.z+=((near?-1.35:0)-a.arm.rotation.z)*Math.min(1,dt*8)});
+  DLV.forEach(v=>{const sl=DSLOT(v),mk=v.k==='moto'?()=>makeMoto(pick(['#e8453c','#2f9e5b'])):v.k==='carro'?()=>{const c=makeCar('#ffffff');const t=plane(1.6,.5,textTex('ENTREGA','#e8453c','#ffffff',256,64),false);t.rotation.set(0,0,0);t.position.set(0,.7,.86);c.add(t);return c}:()=>{const t=makeBoxTruck({len:3.2,brand:'ENTREGAS'});t.scale.setScalar(.72);return t};
+   const o=get(v.id,mk),off=0;
+   const pts=[[sl.x,sl.z+off],[sl.x,33.2],[LANE_D,33.2],[LANE_D,53.7],[110,53.7]];let q,vis=true;
+   if(v.st==='go')q=pathPos(pts,v.t/5);else if(v.st==='back')q=pathPos([...pts].reverse(),v.t/5);else if(v.st==='away'){q={x:110,z:53.7,a:0};vis=false}else q={x:sl.x,z:sl.z+off,a:Math.PI/2};
    if(v.st==='go'||v.st==='back')o.userData.spin&&o.userData.spin(dt*6);
    o.visible=vis;o.position.set(q.x,0,q.z);o.rotation.y=-q.a;
    if(v.k!=='cam'&&!o.userData.box){const b=mesh(box(.5,.35,.5),'#c98a4a',v.k==='moto'?-.55:-.9,v.k==='moto'?1.5:1.6,0);o.add(b);o.userData.box=b}
@@ -1309,7 +1397,7 @@ function build3D(){
 
 /* ================= LAÇO ================= */
 let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!SUBOPEN){update(dt);if(R3)R3.render(dt)}requestAnimationFrame(loop)}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!SUBOPEN){if(!INTRO)update(dt);if(R3)R3.render(dt)}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 
 let themeI=0;try{themeI=+localStorage.getItem('mm3dTheme')||0}catch(e){}
