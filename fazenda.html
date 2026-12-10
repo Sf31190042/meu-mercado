@@ -99,6 +99,7 @@ const PADS=[
  {k:'ger',x:-3.8,z:16.4,w:2.8,h:2.4,label:'Gerente de expedição',titles:['Gerente de expedição'],max:1,cost:()=>5000}];
 const expPad=()=>({x:FX0,z:FZ0+F.rows*(PS+GAP),w:4*(PS+GAP)-GAP,h:PS});
 
+const FT={st:'away',t:0,bay:0};function farmTruck(){if(FT.st==='away'){FT.st='coming';FT.t=0;FT.bay=(FT.bay+1)%4}}
 let P={x:-2,z:8,mv:false,carry:{k:-1,n:0},id:'me',t:0,pt:null},WK=[],gerT=0,fl=[],T=0,saveT=0,padHold={k:'',t:0,f:-1},frameN=0,hintText='';
 function resetWorkers(){WK=[]}
 const speed=()=>7*[1,1.3,1.6][G.tenis||0]*(((G.rocketUntil||0)>Date.now())?1.6:1);
@@ -119,6 +120,8 @@ function actPlot(o,i,isMe){const pl=F.plots[i],k=ROWCROP(plotPos(i).r),c=o.carry
  return false}
 function deposit(o){const c=o.carry;if(c.n>0){F.st[c.k]+=c.n;float(DEP.x+1.3,DEP.z+1,'+'+c.n+' '+CROPS[c.k].n);c.n=0;c.k=-1;save()}}
 function update(dt){T+=dt;frameN++;
+ // caminhão da fazenda: chega, entra de ré na doca, carrega e sai de frente
+ if(FT.st!=='away'){FT.t+=dt;const D={coming:6.4,load:2.6,leaving:4.5}[FT.st];if(FT.t>=D){FT.t=0;FT.st=FT.st==='coming'?'load':FT.st==='load'?'leaving':'away'}}
  // crescimento
  F.plots.forEach(pl=>{if(pl.s===2){pl.t-=dt;if(pl.t<=0){pl.s=3;pl.t=0}}});
  // jogador
@@ -132,11 +135,11 @@ function update(dt){T+=dt;frameN++;
  for(const p of PADS){if(!inR(P,p))continue;
   if(p.max!=null){const lv=F[p.k]||0;if(lv>=p.max)continue;if(pay(F.padPaid,p.k,p.cost(lv),dt)){F.padPaid[p.k]=0;F[p.k]=lv+1;float(p.x+1.4,p.z,p.titles[lv]+'!');save()}}
   else if(p.ship!=null){if(hold(p.k,dt,.6)){const room=Math.max(0,maxdFr()-((G.dep&&G.dep[0])||0)),n=Math.min(F.st[0],room,40);
-    if(n>0){F.st[0]-=n;if(!G.dep)G.dep=[];G.dep[0]=(G.dep[0]||0)+n;float(p.x+1.4,p.z,'+'+n+' frutas no mercado!');save()}else float(p.x+1.4,p.z,F.st[0]?'Estoque do mercado cheio':'Sem frutas no galpão','#c0392b')}}
+    if(n>0){F.st[0]-=n;if(!G.dep)G.dep=[];G.dep[0]=(G.dep[0]||0)+n;float(p.x+1.4,p.z,'+'+n+' frutas no mercado!');farmTruck();save()}else float(p.x+1.4,p.z,F.st[0]?'Estoque do mercado cheio':'Sem frutas no galpão','#c0392b')}}
   else if(p.sellAll){if(hold(p.k,dt,.6)){let v=0;[1,2,3,4].forEach(k=>{const n=Math.min(F.st[k],40);F.st[k]-=n;v+=n*CROPS[k].sell});if(v>0){G.coins+=v;float(p.x+1.4,p.z,'+$'+v,'#1f8a3a');save()}else float(p.x+1.4,p.z,'Galpão vazio','#c0392b')}}}
  {const e=expPad();if(F.rows<MAXROWS&&inR(P,e)&&pay(F,'expPaid',expCost(),dt)){F.expPaid=0;F.rows++;farmNorm();float(e.x+5,e.z,'Plantação ampliada!');save()}}
  // gerente de expedição: manda as frutas para o mercado sozinho
- if(F.ger){gerT+=dt;if(gerT>5){gerT=0;const room=Math.max(0,maxdFr()-((G.dep&&G.dep[0])||0)),n=Math.min(F.st[0],room,40);if(n>0){F.st[0]-=n;if(!G.dep)G.dep=[];G.dep[0]=(G.dep[0]||0)+n;float(-2.4,15,'Gerente enviou +'+n+' frutas');save()}}}
+ if(F.ger){gerT+=dt;if(gerT>5){gerT=0;const room=Math.max(0,maxdFr()-((G.dep&&G.dep[0])||0)),n=Math.min(F.st[0],room,40);if(n>0){F.st[0]-=n;if(!G.dep)G.dep=[];G.dep[0]=(G.dep[0]||0)+n;float(-2.4,15,'Gerente enviou +'+n+' frutas');farmTruck();save()}}}
  // fazendeiros
  while(WK.length<(F.staff||0)){const k=WK.length;WK.push({x:-1+k*.8,z:9,mv:false,carry:{k:-1,n:0},id:'w'+k,job:-1,t:0,home:{x:-1+k*.8,z:9}})}
  const claimed=new Set(WK.map(w=>w.job));
@@ -198,7 +201,74 @@ function start3D(){
  function plane(w,h,tex,y){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex.t,transparent:true,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.y=y||.03;m.renderOrder=2;return m}
  function sprite(tex,w,h){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex.t,depthWrite:false,toneMapped:false}));s.scale.set(w,h,1);s.renderOrder=5;return s}
  // chão
- const g0=mesh(new THREE.PlaneGeometry(200,200),'#86cf5e',0,-.02,10,{recv:true,noCast:true});g0.rotation.x=-Math.PI/2;scene.add(g0);
+ function makeBoxTruck(o){o=o||{};const g=new THREE.Group(),L=o.len||5.6,cab=o.cab||'#e8453c',body=o.body||'#f7f7f2',stripe=o.stripe||'#1fb37c',brand=o.brand||'MEU MERCADO';
+  const MS=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.5:r,metalness:m||0});
+  const add=(geo,mat,x,y,z,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;m.castShadow=true;g.add(m);return m};
+  const B3=(w,h,d)=>new THREE.BoxGeometry(w,h,d),C3=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||16);
+  const dark=MS('#2a2d33',.7),chrome=MS('#c9cdd3',.25,.8),glass=new THREE.MeshStandardMaterial({color:'#7fb6d6',roughness:.08,metalness:.3}),tire=MS('#1b1c20',.9);
+  // chassi
+  add(B3(L+2.6,.22,1.5),dark,L/2+.9,.62,0);
+  // baú
+  add(B3(L,2.3,2.3),MS(body,.55),L/2,1.95,0);
+  add(B3(L+.02,.16,2.32),MS(stripe,.5),L/2,1.05,0);add(B3(L+.02,.1,2.32),MS(cab,.5),L/2,1.2,0);
+  add(B3(L+.04,.06,2.36),MS('#d8dade',.4),L/2,3.12,0);
+  for(let x=.6;x<L;x+=.9){add(B3(.04,2.2,2.33),MS('#e6e7ea',.5),x,1.97,0)}
+  // portas traseiras
+  add(B3(.05,2.2,2.24),MS('#e9eaee',.45),-.03,1.95,0);add(B3(.06,2.1,.04),dark,-.06,1.95,0);
+  for(const z of[-.35,.35])add(B3(.08,.5,.06),chrome,-.08,1.8,z);
+  // logotipo dos dois lados
+  {const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle=stripe;x.beginPath();x.roundRect?x.roundRect(4,8,504,112,40):x.rect(4,8,504,112);x.fill();
+   x.font='700 64px Fredoka, system-ui, sans-serif';x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(brand,256,68);
+   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const mat=new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false});
+   for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(L*.78,L*.78/4),mat);p.position.set(L/2,2.15,s*1.162);if(s<0)p.rotation.y=Math.PI;g.add(p)}}
+  // cabine
+  const cx=L+1.25;add(B3(1.9,1.9,2.2),MS(cab,.4),cx,1.55,0);
+  add(B3(.5,.9,2.2),MS(cab,.4),cx+1.0,1.0,0);                       // capô curto
+  const ws=add(B3(.06,.85,1.9),glass,cx+.97,2.0,0);ws.rotation.z=-.18;  // para-brisa inclinado
+  for(const s of[-1,1]){add(B3(1,.7,.04),glass,cx+.15,2.05,s*1.105)} // janelas laterais
+  add(B3(1.9,.5,2.24),MS(cab,.4),cx-.05,2.65,0);add(B3(.9,.35,2.1),MS(body,.5),cx-.4,3.0,0); // teto e defletor
+  add(B3(.08,.5,1.5),dark,cx+1.27,1.0,0);for(let y=.82;y<=1.2;y+=.12)add(B3(.09,.04,1.4),chrome,cx+1.29,y,0); // grade
+  add(B3(.25,.22,2.3),MS('#3a3d44',.6),cx+1.3,.62,0);                  // para-choque
+  for(const s of[-1,1]){const hl=add(B3(.06,.18,.34),new THREE.MeshBasicMaterial({color:'#fff7c8'}),cx+1.28,1.0,s*.88);hl.castShadow=false;
+   add(B3(.06,.1,.2),new THREE.MeshBasicMaterial({color:'#f5a623'}),cx+1.28,1.22,s*.95);
+   add(C3(.02,.02,.5,6),dark,cx+.8,2.1,s*1.25,0,Math.PI/2);add(B3(.08,.35,.18),dark,cx+.85,2.05,s*1.38)} // espelhos
+  for(const s of[-1,1])add(B3(.06,.1,.3),new THREE.MeshBasicMaterial({color:'#d0302a'}),-.06,.95,s*.95); // lanternas
+  add(C3(.25,.25,.9,14),chrome,L+.3,.7,-.95,0,Math.PI/2);              // tanque
+  // rodas (traseiras duplas)
+  const wheels=[];const wheel=(x,z,dual)=>{const w=new THREE.Group();w.position.set(x,.48,z);
+   const t1=new THREE.Mesh(C3(.48,.48,dual?.5:.32,22),tire);t1.rotation.x=Math.PI/2;t1.castShadow=true;w.add(t1);
+   const rim=new THREE.Mesh(C3(.26,.26,(dual?.5:.32)+.02,12),chrome);rim.rotation.x=Math.PI/2;w.add(rim);
+   const hub=new THREE.Mesh(C3(.09,.09,(dual?.5:.32)+.05,8),dark);hub.rotation.x=Math.PI/2;w.add(hub);g.add(w);wheels.push(w)};
+  for(const s of[-1,1]){wheel(.9,s*1.0,1);wheel(2.1,s*1.0,1);wheel(cx+.55,s*1.02,0);add(B3(.04,.4,.3),dark,2.75,.45,s*1.0)}
+  g.userData.wheels=wheels;g.userData.spin=d=>wheels.forEach(w=>w.rotation.z-=d);
+  return g}
+ function makeForklift(){const g=new THREE.Group(),MS=(c,r,m)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.5:r,metalness:m||0});
+  const add=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
+  add(new THREE.BoxGeometry(1.2,.6,.9),MS('#f2b01e'),0,.5,0);add(new THREE.BoxGeometry(.5,.5,.8),MS('#2a2d33'),-.4,.95,0);
+  for(const z of[-.38,.38])add(new THREE.BoxGeometry(.06,1.6,.06),MS('#2a2d33'),-.05,1.1,z);add(new THREE.BoxGeometry(.06,.06,.8),MS('#2a2d33'),-.05,1.9,0);
+  for(const z of[-.2,.2])add(new THREE.BoxGeometry(.8,.05,.1),MS('#9aa0a8',.3,.6),.45,.2,z);
+  for(const x of[-.4,.4])for(const z of[-.45,.45]){const w=add(new THREE.CylinderGeometry(.2,.2,.18,12),MS('#1b1c20',.9),x,.2,z);w.rotation.x=Math.PI/2}
+  const load=new THREE.Group();load.position.set(.5,.3,0);g.add(load);g.userData.load=load;return g}
+ // grama com o recorte do pátio rebaixado da expedição (oeste do galpão)
+ const YL=[-42,-9.6],YD=-.9,FBZ=[-1.5,2.5,6.5,10.5];
+ for(const [x0,x1] of[[-110,YL[0]],[YL[1],110]]){const g0=mesh(new THREE.PlaneGeometry(x1-x0,200),'#86cf5e',(x0+x1)/2,-.02,10,{recv:true,noCast:true});g0.rotation.x=-Math.PI/2;scene.add(g0)}
+ const fDoors=[];{const asp=new THREE.MeshStandardMaterial({color:'#3d4148',roughness:.9}),conc=M('#bfbab0'),dark=M('#24262b'),yel=M('#f2c230');
+  const a=new THREE.Mesh(new THREE.PlaneGeometry(YL[1]-YL[0],200),asp);a.rotation.x=-Math.PI/2;a.position.set((YL[0]+YL[1])/2,YD,10);a.receiveShadow=true;scene.add(a);
+  for(const x of YL)scene.add(mesh(box(.4,-YD+.02,200),conc,x+(x===YL[0]?-.2:.2),YD/2,10,{recv:true}));
+  for(let z=-90;z<110;z+=4)scene.add(mesh(box(.18,.01,2),'#f2f2f2',YL[0]+9,YD+.01,z,{noCast:true}));
+  // plataforma da expedição colada no galpão
+  scene.add(mesh(box(2.6,.06,17),M('#cfc9bd'),-8.3,.03,4.5,{recv:true}));
+  const wx=YL[1],segs=[[-4,FBZ[0]-1.55]];for(let k=0;k<3;k++)segs.push([FBZ[k]+1.55,FBZ[k+1]-1.55]);segs.push([FBZ[3]+1.55,13]);
+  for(const [z0,z1] of segs)scene.add(mesh(box(.3,3.2,z1-z0),M('#c2402f'),wx,1.6,(z0+z1)/2));
+  scene.add(mesh(box(.32,.4,17),'#6b4a3a',wx,3.2,4.5));
+  FBZ.forEach((bz,k)=>{for(const dz of[-1.4,1.4])scene.add(mesh(box(8,.01,.12),'#f2f2f2',YL[1]-4.2,YD+.01,bz+dz,{noCast:true}));
+   scene.add(mesh(box(.36,.5,3.1),M('#d8d2c6'),wx,2.95,bz));const fr=new THREE.Group();fr.position.set(wx,0,bz);scene.add(fr);
+   for(const dz of[-1.5,1.5])fr.add(mesh(box(.4,2.7,.12),yel,0,1.35,dz));
+   const door=new THREE.Group();door.position.set(0,2.7,0);fr.add(door);const pan=new THREE.Group();door.add(pan);
+   for(let r=0;r<9;r++)pan.add(mesh(box(.12,.29,2.9),M(r%2?'#9aa3ad':'#aeb6bf'),-.05,-.15-r*.3,0));door.userData.pan=pan;fDoors.push(door);
+   fr.add(mesh(box(.5,-YD,3.4),conc,-.25,YD/2,0));for(let q=0;q<5;q++)fr.add(mesh(box(.52,.12,.34),q%2?yel:dark,-.25,-.06,-1.4+q*.7));
+   for(const dz of[-1.15,1.15])fr.add(mesh(box(.3,.5,.4),dark,-.6,-.4,dz));fr.add(mesh(box(1.6,.06,2.2),M('#8d949c'),.6,.07,0))})}
+ const fTruck=makeBoxTruck({len:5,cab:'#2f7d3a',body:'#f2efe6',stripe:'#2f9e5b',brand:'FAZENDA'});scene.add(fTruck);fTruck.visible=false;const fFork=makeForklift();scene.add(fFork);fFork.visible=false;
  const path=mesh(new THREE.PlaneGeometry(4,40),'#d8c08a',-2.2,-.01,14,{recv:true,noCast:true});path.rotation.x=-Math.PI/2;scene.add(path);
  // cerca
  const fenceM=M('#b07a45');for(let z=-2;z<=52;z+=2){scene.add(mesh(box(.15,.9,.15),fenceM,-10,.45,z));scene.add(mesh(box(.15,.9,.15),fenceM,FX0+12.4,.45,z))}
@@ -278,6 +348,22 @@ function start3D(){
   {const k=F.st.join('|');if(stT.key!==k){stT.key=k;const x=stT.x;x.clearRect(0,0,512,96);x.fillStyle='rgba(255,255,255,.92)';rrect(x,6,6,500,84,40);x.fill();x.font=FONT(34);x.textAlign='center';x.textBaseline='middle';x.fillStyle='#173a2c';
    x.font=FONT(28);x.fillText('🍓'+F.st[0]+' 🌾'+F.st[1]+' 🌽'+F.st[2]+' 🥛'+F.st[3]+' 🐂'+F.st[4],256,50);stT.t.needsUpdate=true}}
   // personagens
+  {const ch=(pts,n)=>{let p=pts;for(let k=0;k<n;k++){const q=[p[0]];for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1];q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}q.push(p[p.length-1]);p=q}return p};
+   const pp=(pts,t)=>{let tot=0;const L=[];for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);L.push(d);tot+=d}let r=Math.max(0,Math.min(1,t))*tot;
+    for(let i=1;i<pts.length;i++){if(r<=L[i-1]||i===pts.length-1){const f=L[i-1]?Math.min(1,r/L[i-1]):1;return{x:pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,z:pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f,a:Math.atan2(pts[i][1]-pts[i-1][1],pts[i][0]-pts[i-1][0])}}r-=L[i-1]}return{x:pts[0][0],z:pts[0][1],a:0}};
+   const es=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)},eo=t=>{t=Math.max(0,Math.min(1,t));return 1-(1-t)*(1-t)};
+   const bz=FBZ[FT.bay],lane=YL[0]+9,dockX=YL[1]-.4;let q=null;
+   if(FT.st==='coming'){const t=FT.t,dur=6.4,tA=dur*.47,tB=dur*.06;
+    if(t<tA){const qq=pp([[lane,70],[lane,bz-5]],eo(t/tA));q={x:qq.x,z:qq.z,a:-Math.PI/2,mv:1}}else if(t<tA+tB)q={x:lane,z:bz-5,a:-Math.PI/2,mv:0};
+    else{const qq=pp(ch([[lane,bz-5],[lane,bz-1],[lane+4,bz],[dockX,bz]],3),es((t-tA-tB)/(dur-tA-tB)));q={x:qq.x,z:qq.z,a:qq.a+Math.PI,mv:1,rev:1}}}
+   else if(FT.st==='load')q={x:dockX,z:bz,a:Math.PI,mv:0};
+   else if(FT.st==='leaving'){const qq=pp(ch([[dockX,bz],[dockX-9,bz],[lane,bz-6],[lane,-70]],3),Math.pow(FT.t/4.5,2));q={x:qq.x,z:qq.z,a:qq.a,mv:1}}
+   fTruck.visible=!!q;if(q){const u=fTruck.userData;fTruck.position.set(q.x,YD,q.z);let a=-q.a;if(u.ya==null)u.ya=a;let d=a-u.ya;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;u.ya+=d*Math.min(1,dt*10);fTruck.rotation.y=u.ya;if(q.mv&&u.spin)u.spin((q.rev?-1:1)*dt*5)}
+   const want=FT.st==='load'||(FT.st==='coming'&&FT.t>3.8)||(FT.st==='leaving'&&FT.t<.8);
+   fDoors.forEach((dd,k)=>{const w=k===FT.bay&&want?1:0;dd.userData.o=(dd.userData.o||0)+(w-(dd.userData.o||0))*Math.min(1,dt*3);dd.userData.pan.scale.y=1-dd.userData.o*.92});
+   fFork.visible=FT.st==='load';if(fFork.visible){const u2=(FT.t/2.6*2)%1,x0=YL[1]+2.2,x1=YL[1]+.6;let x,ld;
+    if(u2<.4){x=x0+(x1-x0)*es(u2/.4);ld=1}else if(u2<.5){x=x1;ld=0}else if(u2<.9){x=x1+(x0-x1)*es((u2-.5)/.4);ld=0}else{x=x0;ld=1}
+    fFork.position.set(x,0,bz);fFork.rotation.y=Math.PI;const L=fFork.userData.load;if(ld&&!L.children.length)L.add(mesh(box(.9,.5,.9),'#e8453c',0,.3,0));if(!ld&&L.children.length)L.remove(L.children[0])}}
   chars.forEach(S=>S.seen=false);syncChar(P,'me',dt);WK.forEach(w=>syncChar(w,'wk',dt));
   chars.forEach((S,id)=>{if(!S.seen){scene.remove(S.g);chars.delete(id)}});
   renderer.render(scene,camera);
