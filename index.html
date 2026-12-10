@@ -231,7 +231,7 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612092353';
+const GAME_VER='202612092355';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 
@@ -1462,11 +1462,17 @@ document.getElementById('gbtn').addEventListener('click',e=>{e.stopPropagation()
 document.getElementById('fbbtn').addEventListener('click',e=>{e.stopPropagation();save();fbLogin('fb')});
 fbInit();
 document.getElementById('theme').addEventListener('click',()=>{if(!R3)return;themeI=(themeI+1)%R3.nThemes;const n=R3.applyTheme(themeI);float(P.x,P.y,'Cores: '+n,'#173a2c');try{localStorage.setItem('mm3dTheme',themeI)}catch(e){}});
-const rb=document.getElementById('reset');let armed=0;
-rb.addEventListener('click',()=>{
- if(Date.now()-armed<3000){G=fresh();init();save();cloudPush();rb.textContent='Recomeçar';armed=0;return}
- armed=Date.now();rb.textContent='Toque de novo para zerar';setTimeout(()=>{if(Date.now()-armed>=2900)rb.textContent='Recomeçar'},3000);
-});
+const rb=document.getElementById('reset');
+function resetAsk(step){const old=document.getElementById('rstBox');if(old)old.remove();
+ const bg=document.createElement('div');bg.id='rstBox';bg.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+ const T=step===1?['Recomeçar do zero?','Você vai perder <b>todo o dinheiro</b>, a loja, os funcionários, a fábrica, a fazenda e tudo o que já comprou.','Sim, quero recomeçar','#e08a2a']
+  :['Última confirmação','Isso <b>não pode ser desfeito</b>. Tem certeza absoluta de que quer apagar tudo e começar do zero?','Apagar tudo','#c0392b'];
+ bg.innerHTML='<div style="background:#fffdf6;border-radius:20px;padding:20px;max-width:330px;text-align:center;font:600 16px Fredoka,sans-serif;color:#173a2c;box-shadow:0 8px 0 rgba(0,0,0,.25)"><div style="font-size:22px;margin-bottom:8px">⚠️ '+T[0]+'</div><p style="margin:0 0 16px;font-weight:500">'+T[1]+'</p><div style="display:flex;gap:10px;justify-content:center;flex-direction:'+(step===1?'row':'row-reverse')+'"><button id="rstNo" style="flex:1;border:0;border-radius:999px;padding:12px;font:700 16px Fredoka,sans-serif;background:#2f9e5b;color:#fff">Cancelar</button><button id="rstYes" disabled style="flex:1;border:0;border-radius:999px;padding:12px;font:700 15px Fredoka,sans-serif;background:'+T[3]+';color:#fff;opacity:.45">'+T[2]+'</button></div></div>';
+ bg.addEventListener('pointerdown',e=>e.stopPropagation());document.body.appendChild(bg);
+ const yes=bg.querySelector('#rstYes');setTimeout(()=>{yes.disabled=false;yes.style.opacity=1},1200);
+ bg.querySelector('#rstNo').onclick=()=>bg.remove();
+ yes.onclick=()=>{bg.remove();if(step===1)resetAsk(2);else{G=fresh();init();save();cloudPush();float(P.x,P.y,'Jogo recomeçado','#1f6f4a')}}}
+rb.addEventListener('click',()=>resetAsk(1));
 addEventListener('visibilitychange',()=>{save();cloudPush()});addEventListener('pagehide',()=>{save();cloudPush()});
 }
 </script>
