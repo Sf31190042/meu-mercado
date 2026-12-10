@@ -117,6 +117,7 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
     <button id="mapbtn" type="button">🗺 Mapa</button>
     <button id="theme" type="button">Cores</button>
     <button id="instB" type="button" style="pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#1fb37c;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer">📲 Instalar na tela</button>
+    <button id="persB" type="button" style="pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#fff;color:#173a2c;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer">🎭 Personagem e veículo</button>
     <button id="reset" type="button">Recomeçar</button>
   </div>
   <button id="drop" type="button">Soltar ✋</button>
@@ -230,7 +231,7 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612092321';
+const GAME_VER='202612092324';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 
@@ -246,6 +247,19 @@ setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibil
   const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
   if(ios)toast('Instalar no iPhone','No Safari, toque em Compartilhar (quadrado com seta) e depois em "Adicionar à Tela de Início".');
   else toast('Instalar no celular','No Chrome, toque nos 3 pontinhos ⋮ e depois em "Instalar app" ou "Adicionar à tela inicial".')})}
+
+// escolher personagem e veículo
+{const box=document.createElement('div');box.id='pers';box.style.cssText='position:fixed;inset:0;z-index:250;display:none;align-items:center;justify-content:center;background:rgba(10,25,20,.55);padding:16px;font-family:Fredoka,sans-serif';
+ document.body.appendChild(box);['pointerdown','touchstart','mousedown'].forEach(ev=>box.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
+ const RN={pat:'🛴 Patinete',carpet:'🧞 Tapete voador',broom:'🧹 Vassoura voadora'},AVE=['🧑','👩','👧','👨','🧒'];
+ function draw(){const o=ridesOwned(),cur=rideSel(),av=G.avatar|0;
+  const b=(t,on,d)=>'<button data-v="'+d+'" style="border:0;border-radius:14px;padding:10px 12px;margin:4px;font:600 15px Fredoka,sans-serif;cursor:pointer;background:'+(on?'#1fb37c':'#eef3f0')+';color:'+(on?'#fff':'#173a2c')+'">'+t+'</button>';
+  box.innerHTML='<div style="background:#fffdf6;border-radius:22px;padding:18px;max-width:380px;width:100%;color:#173a2c;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.25)"><h3 style="margin:0 0 8px">🎭 Seu personagem</h3><div>'+AVNAMES.map((n,i)=>b(AVE[i]+' '+n,i===av,'a'+i)).join('')+'</div>'+
+  '<h3 style="margin:14px 0 8px">Veículo</h3><div>'+(o.length?o.map(k=>b(RN[k]+(k==='pat'?' '+G.tenis+' rod.':''),k===cur,'r'+k)).join(''):'<p style="font-size:14px;color:#5a6b62">Compre o patinete (e depois o tapete e a vassoura) para escolher aqui.</p>')+'</div>'+
+  '<p style="font-size:12px;color:#5a6b62;margin:10px 0 0">A velocidade é sempre a do melhor item que você tem. O foguete aparece enquanto está ligado.</p>'+b('Fechar',false,'x')+'</div>';
+  box.querySelectorAll('button').forEach(x=>x.onclick=e=>{e.stopPropagation();const v=x.dataset.v;if(v==='x'){box.style.display='none';return}
+   if(v[0]==='a'){G.avatar=+v.slice(1);window.__rebuildMe&&window.__rebuildMe()}else G.rideSel=v.slice(1);save();draw()})}
+ document.getElementById('persB').addEventListener('click',e=>{e.stopPropagation();draw();box.style.display='flex'})}
 // menu: junta os botões de cima num só
 {const mb=document.getElementById('menuB'),mp=document.getElementById('menuP');
  mb.addEventListener('pointerdown',e=>e.stopPropagation());mp.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -512,6 +526,9 @@ const lvlCost=(j,l)=>l===0?120+30*j:350+60*j;
 const needOf=p=>ownS().filter(j=>SHD(j).prod===p).reduce((a,j)=>a+maxs(j)-shS(j).stock,0);
 const maxd=i=>Math.round(PR[i].md*[1,1.5,2][G.big]);
 const cap=()=>4+2*G.cesta,boxCap=()=>2+G.cesta;
+const AVATARS=['character-male-e','character-female-a','character-female-c','character-male-b','character-male-d'],AVNAMES=['Léo','Ana','Bia','Caio','Duda'],WAND_OFF=.55;
+function ridesOwned(){const r=[];if(G.tenis)r.push('pat');if(G.items&&G.items.carpet)r.push('carpet');if(G.items&&G.items.broom)r.push('broom');return r}
+function rideSel(){const o=ridesOwned();if(G.rideSel&&o.includes(G.rideSel))return G.rideSel;return o.includes('broom')?'broom':o.includes('carpet')?'carpet':o.includes('pat')?'pat':''}
 const rocketOn=()=>(G.rocketUntil||0)>Date.now();
 const rocketLeft=()=>{const s=Math.max(0,Math.ceil(((G.rocketUntil||0)-Date.now())/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const speed=()=>140*Math.min(2.4,[1,1.3,1.6][G.tenis]*(rocketOn()?1.6:1)*(G.items.broom?1.4:G.items.carpet?1.25:1));
@@ -1184,7 +1201,7 @@ function build3D(){
  const palletRing=new THREE.Mesh(new THREE.PlaneGeometry(7,1.9),new THREE.MeshBasicMaterial({color:'#3fae78',transparent:true,opacity:.28,depthWrite:false}));palletRing.rotation.x=-Math.PI/2;palletRing.position.set(3.2,.02,0);pallet.add(palletRing);
 
  // ---------- pessoas ----------
- const chars=new Map();
+ const chars=new Map();window.__rebuildMe=()=>{const S=chars.get('me');if(S){scene.remove(S.g);chars.delete('me')}};
  function makeForklift(){const f=new THREE.Group();
   f.add(mesh(box(1.1,.5,1.5),'#f5b800',0,.45,0));f.add(mesh(box(1.12,.35,.45),'#3a3d44',0,.55,-.7));
   f.add(mesh(box(.9,.08,.7),'#2b2d33',0,.72,-.05));
@@ -1205,7 +1222,7 @@ function build3D(){
   for(const x of[-.27,.27]){const gr=mesh(cyl(.035,.035,.12,10),col,x,1.16,.5);gr.rotation.z=Math.PI/2;g.add(gr)}
   if(k==='r'){for(const x of[-.1,.1]){const tb=mesh(cyl(.06,.06,.3,12),'#9aa0a8',x,.22,-.5);tb.rotation.x=Math.PI/2;g.add(tb);
     const fl=new THREE.Mesh(new THREE.ConeGeometry(.06,.35,12),new THREE.MeshBasicMaterial({color:'#ffb020',transparent:true,opacity:.9}));fl.rotation.x=-Math.PI/2;fl.position.set(x,.22,-.82);g.add(fl);flames.push(fl)}}
-  g.scale.setScalar(1.6);g.userData.flames=flames;return g}
+  g.scale.setScalar(1.9);g.userData.flames=flames;return g}
  function makeRide(k){const g=new THREE.Group();
   if(k==='carpet'){g.add(mesh(box(1.5,.05,1.1),'#c0392b',0,0,0));g.add(mesh(box(1.54,.06,.08),'#f5c03b',0,.01,.55));g.add(mesh(box(1.54,.06,.08),'#f5c03b',0,.01,-.55));g.add(mesh(box(.08,.06,1.1),'#f5c03b',.75,.01,0));g.add(mesh(box(.08,.06,1.1),'#f5c03b',-.75,.01,0));
    for(let i=0;i<4;i++)g.add(mesh(box(.04,.02,.18),'#f5c03b',-.6+i*.4,.0,.66))}
@@ -1213,12 +1230,12 @@ function build3D(){
   return g}
  function hashId(s){let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)}
  function makeModelChar(kind,id,uni){
-  const avail=CUSTN.filter(n=>CH[n]),name=kind==='me'?'character-male-e':kind==='staff'?'character-worker':kind==='ger'?'character-male-b':kind==='seg'?'character-male-b':avail[hashId(id)%Math.max(1,avail.length)];
+  const avail=CUSTN.filter(n=>CH[n]),name=kind==='me'?(AVATARS[G.avatar|0]&&CH[AVATARS[G.avatar|0]]?AVATARS[G.avatar|0]:'character-male-e'):kind==='staff'?'character-worker':kind==='ger'?'character-male-b':kind==='seg'?'character-male-b':avail[hashId(id)%Math.max(1,avail.length)];
   const src=CH[name];if(!src)return null;
   const g=new THREE.Group(),m=SkeletonUtils.clone(src.scene),sc=1.75/(src.fit.h||1);m.scale.setScalar(sc);m.position.y=-src.fit.y0*sc;g.add(m);
   m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
   const mixer=new THREE.AnimationMixer(m),acts={};src.anims.forEach(c=>acts[c.name]=mixer.clipAction(c));
-  const S={g,model:true,mixer,acts,cur:null};
+  const S={g,model:true,mixer,acts,cur:null,armR:m.getObjectByName('arm-right'),sc};
   const MAPN={walk:'Walk',sprint:'Run',idle:'Idle','holding-both':'Idle',sit:'Idle',drive:'Idle'};
   S.play=(n,ts)=>{if(!acts[n])n=MAPN[n]||'Idle';if(!acts[n])return;if(S.cur===n){acts[n].timeScale=ts||1;return}const a=acts[n];a.reset();a.timeScale=ts||1;a.fadeIn(.15).play();if(S.cur&&acts[S.cur])acts[S.cur].fadeOut(.15);S.cur=n};S.base=m.position.y;
   S.play('idle');
@@ -1255,14 +1272,14 @@ function build3D(){
   if(wantFork&&!S.fork){S.fork=makeForklift();S.g.add(S.fork);S.carry.position.set(0,.3,1.45);if(S.model)S.g.children[0].position.y+=.55;else S.g.children.forEach(ch=>{if(ch!==S.fork&&ch!==S.carry)ch.position.y+=.55})}
   if(S.fork){S.fork.children.forEach(w=>{if(w.userData.wheel)w.rotation.x+=o.mv?dt*8:0})}
   if(o.anim==='sit')S.yaw=Math.PI;
-  if(kind==='me'){const sk=rocketOn()?'r':(G.items.carpet||G.items.broom)?'':(G.tenis?String(G.tenis):'');if(S.skK!==sk){S.skK=sk;if(S.skate){S.g.remove(S.skate);S.skate=null}if(sk){S.skate=makeSkates(sk);S.g.add(S.skate)}}
+  if(kind==='me'){const rs=rideSel();const sk=rocketOn()?'r':rs==='pat'?String(G.tenis):'';if(S.skK!==sk){S.skK=sk;if(S.skate){S.g.remove(S.skate);S.skate=null}if(sk){S.skate=makeSkates(sk);S.g.add(S.skate)}}
    if(S.skate&&S.skate.userData.flames)S.skate.userData.flames.forEach(f=>{const s=.7+Math.random()*.6;f.scale.set(1,s,1);f.visible=o.mv})}
-  if(kind==='me'){const rk=rocketOn()?'':G.items.broom?'broom':G.items.carpet?'carpet':'';if(S.rideK!==rk){S.rideK=rk;if(S.ride){S.g.remove(S.ride);S.ride=null}
+  if(kind==='me'){const rk=rocketOn()?'':(rideSel()==='broom'||rideSel()==='carpet')?rideSel():'';if(S.rideK!==rk){S.rideK=rk;if(S.ride){S.g.remove(S.ride);S.ride=null}
     if(rk){S.ride=makeRide(rk);S.g.add(S.ride)}const body=S.model?S.g.children[0]:null;if(body)body.position.y=(S.base||0)+(rk?.38:0)}
-   {const body=S.model?S.g.children[0]:null;const want=(S.base||0)+(S.rideK?.38:S.skK?.26:0);if(body&&Math.abs(body.position.y-want)>.001)body.position.y=want}
+   {const body=S.model?S.g.children[0]:null;const want=(S.base||0)+(S.rideK?.38:S.skK?.31:0);if(body&&Math.abs(body.position.y-want)>.001)body.position.y=want}
    if(S.ride){S.ride.position.y=.18+Math.sin(T*3)*.05;S.ride.rotation.z=Math.sin(T*2.2)*.04}
-   if(G.items.wand&&!S.wand){S.wand=new THREE.Group();S.wand.add(mesh(cyl(.025,.03,.55,6),'#3b2a1e',0,0,0));const st=mesh(sph(.08),'#ffd23f',0,.3,0,{noCast:true});st.material=new THREE.MeshBasicMaterial({color:'#ffd23f'});S.wand.add(st);S.wand.position.set(.45,1.05+(S.rideK?.38:0),.15);S.wand.rotation.z=-.5;S.g.add(S.wand)}
-   if(S.wand)S.wand.position.y=1.05+(S.rideK?.38:0)}
+   if(G.items.wand&&!S.wand){S.wand=new THREE.Group();const st0=mesh(cyl(.025,.03,.6,6),'#3b2a1e',0,0,0);S.wand.add(st0);const st=mesh(sph(.09),'#ffd23f',0,.33,0,{noCast:true});st.material=new THREE.MeshBasicMaterial({color:'#ffd23f'});S.wand.add(st);
+    if(S.armR){S.wand.scale.setScalar(1/(S.sc||1));S.wand.position.set(0,-WAND_OFF/(S.sc||1),.18/(S.sc||1));S.wand.rotation.x=Math.PI/2.4;S.armR.add(S.wand)}else{S.wand.position.set(.45,1.05,.15);S.wand.rotation.z=-.5;S.g.add(S.wand)}}}
   if(S.model){if(S.fork)S.play('drive');else if(o.anim)S.play(o.anim);else if(S.rideK)S.play(n?'holding-both':'idle');else if(o.mv)S.play(kind==='me'?'sprint':'walk',kind==='me'?1.1:1.2);else S.play(n?'holding-both':'idle');S.mixer.update(dt)}
   else if(o.mv){S.ph+=dt*13;const s=Math.sin(S.ph);S.legL.rotation.x=s*.6;S.legR.rotation.x=-s*.6;S.torso.position.y=.76+Math.abs(s)*.05}else{S.legL.rotation.x*=.8;S.legR.rotation.x*=.8;S.torso.position.y=.76}
   if(key!==S.key){S.key=key;while(S.carry.children.length)S.carry.remove(S.carry.children[0]);
