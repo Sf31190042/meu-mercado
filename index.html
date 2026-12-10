@@ -231,7 +231,7 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612092348';
+const GAME_VER='202612092353';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 
@@ -598,6 +598,7 @@ function update(dt){
  const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}
  P.x=Math.min(worldW()-10,Math.max(10,P.x+vx*speed()*dt));P.y=Math.min(712,Math.max(TOP+6,P.y+vy*speed()*dt));P.mv=l>0;
  const tr=G.truck,c=P.carry,OS=ownS(),OP_=ownedP();
+ if(c.n>0&&!c.box&&OP_.some(p=>p!==c.k&&inR(P,crateZone(p)))){if(!window.__swT||performance.now()-window.__swT>2500){window.__swT=performance.now();float(P.x,P.y,'Toque em Soltar ✋ para trocar de produto','#1f6f4a')}}
 
  // caminhão
  if(tr.st==='coming'){tr.x+=180*dt;if(tr.x>=TRUCKX){tr.x=TRUCKX;tr.st='parked';float(tr.x+80,-60,'Mercadoria chegou!')}}
@@ -607,8 +608,6 @@ function update(dt){
  if(G.ger&&tr.st==='away'&&OP_.some(p=>G.dep[p]<maxd(p)*.25)&&G.coins>=orderCost()){G.coins-=orderCost();makeOrder()}
 
  // devolver automaticamente: segurando produto e indo ao caminhão ou a outro estoque
- if(c.n>0&&!c.box&&tr.st==='parked'&&tr.boxes.length&&inR(P,truckZone()))dropCarry();
- if(c.n>0&&!c.box)for(const p of OP_)if(p!==c.k&&inR(P,crateZone(p))){dropCarry();break}
  // carregar e descarregar
  pt-=dt;
  if(pt<=0&&tr.st==='parked'&&tr.boxes.length&&inR(P,truckZone())&&(c.n===0||(c.box&&c.n<boxCap()))){
