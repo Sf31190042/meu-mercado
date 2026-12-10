@@ -46,12 +46,13 @@ input,textarea,select{font:15px Fredoka,sans-serif;border:1px solid #cfdcd4;bord
 <body>
 <header><h1>🛒 Painel do Meu Mercado</h1><button id="reload" class="hide">↻ Atualizar</button><button id="out" class="hide">Sair</button></header>
 <div id="login" class="card"><div style="font-size:54px">🔐</div><h2 style="margin-top:4px">Área do administrador</h2><p class="muted">Entre com a sua conta Google de administrador.</p><button class="btn" id="gin" style="width:100%">Entrar com Google</button><p id="lmsg" class="muted"></p></div>
-<nav id="nav" class="hide"><button data-t="ov" class="on">📊 Visão geral</button><button data-t="pl">👥 Jogadores</button><button data-t="sus">🚨 Suspeitos</button><button data-t="ev">🕵️ Assaltos</button><button data-t="msg">📢 Aviso geral</button></nav>
+<nav id="nav" class="hide"><button data-t="ov" class="on">📊 Visão geral</button><button data-t="pl">👥 Jogadores</button><button data-t="sus">🚨 Suspeitos</button><button data-t="ev">🕵️ Assaltos</button><button data-t="msg">📢 Aviso geral</button><button data-t="tk">💬 Mensagens <span id="tkn" class="tag t-r" style="display:none"></span></button></nav>
 <main id="app" class="hide">
  <section id="t-ov"></section>
  <section id="t-pl" class="hide"><div class="row" style="margin-bottom:10px"><input id="q" placeholder="Buscar por nome, e-mail ou código" style="flex:1"><button class="btn g" id="csv">Baixar planilha (CSV)</button></div><div class="tw"><table id="tbl"></table></div></section>
  <section id="t-sus" class="hide"></section>
  <section id="t-ev" class="hide"></section>
+ <section id="t-tk" class="hide"></section>
  <section id="t-msg" class="hide"><div class="card"><h2 style="margin-top:0">Aviso para todos os jogadores</h2><p class="muted">Aparece uma vez para cada jogador que entrar com a conta (ex.: "Manutenção hoje às 22h").</p><textarea id="mtxt" rows="3" maxlength="200"></textarea><div class="row" style="margin-top:10px"><button class="btn" id="msend">Enviar aviso</button><button class="btn g" id="moff">Desligar aviso</button></div><p id="mcur" class="muted"></p></div></section>
 </main>
 <div id="modal"><div class="card" id="mbox"></div></div>
@@ -77,7 +78,7 @@ function flags(p){const f=[],h=Math.max(hrs(p.playSec),.05),cash=(p.coins||0)+(p
  return f}
 function tag(t,c){return '<span class="tag t-'+c+'">'+esc(t)+'</span>'}
 // ---------- carregar ----------
-async function load(){$('lmsg').textContent='Carregando...';
+async function load(){$('lmsg').textContent='Carregando...';loadTk().then(()=>{if(!$('t-tk').classList.contains('hide'))renderTk()});
  const snap=await FS.getDocs(FS.collection(db,'players'));P=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
  try{const es=await FS.getDocs(FS.query(FS.collection(db,'events'),FS.orderBy('at','desc'),FS.limit(150)));EV=es.docs.map(d=>Object.assign({id:d.id},d.data()))}catch(e){EV=[]}
  P.forEach(p=>{p._last=ts(p.lastSeen);p._first=p.firstSeen||ts(p.createdAt);p._flags=flags(p)});
@@ -106,6 +107,26 @@ function renderEv(){const nm=id=>{const p=P.find(x=>x.id===id);return p?(p.name|
  $('t-ev').innerHTML='<div class="card"><h2 style="margin-top:0">🕵️ Últimos assaltos e presentes</h2></div><div class="tw" style="margin-top:10px"><table><tr><th>Quando</th><th>Tipo</th><th>De</th><th>Para</th><th>Valor</th></tr>'+
  EV.map(e=>'<tr><td>'+ago(ts(e.at))+'</td><td>'+(e.type==='raid'?tag(e.rv?'Vingança':'Assalto','r'):e.type==='indemn'?tag('Indenização','y'):tag('Presente','g'))+'</td><td>'+esc(e.fromName||nm(e.from))+'</td><td>'+esc(nm(e.to))+'</td><td>'+(e.amount?money(e.amount):'—')+'</td></tr>').join('')+'</table></div>'}
 async function renderMsg(){try{const d=await FS.getDoc(FS.doc(db,'config','global'));const m=d.exists()?d.data():null;$('mcur').textContent=m&&m.on?'Aviso ligado agora: "'+m.msg+'"':'Nenhum aviso ligado.';if(m&&m.msg)$('mtxt').value=m.msg}catch(e){$('mcur').textContent='Não deu para ler o aviso atual.'}}
+// ---------- central de mensagens (ajuda dos jogadores) ----------
+let TK=[],tkF='open';
+async function loadTk(){try{const q=await FS.getDocs(FS.query(FS.collection(db,'tickets'),FS.orderBy('upd','desc'),FS.limit(300)));TK=q.docs.map(d=>Object.assign({id:d.id},d.data()))}catch(e){TK=[];$('t-tk').innerHTML='<div class="card">Não deu para ler as mensagens: '+esc(e.code||e.message)+'</div>'}
+ const n=TK.filter(t=>t.seenA===false).length;$('tkn').textContent=n;$('tkn').style.display=n?'inline-block':'none'}
+function renderTk(){const L=TK.filter(t=>tkF==='all'||(tkF==='open'?t.status!=='closed':t.status==='closed'));
+ $('t-tk').innerHTML='<div class="card"><div class="row"><h2 style="margin:0;flex:1">💬 Mensagens dos jogadores</h2><button class="btn '+(tkF==='open'?'':'g')+'" data-tf="open">Abertas</button><button class="btn '+(tkF==='closed'?'':'g')+'" data-tf="closed">Resolvidas</button><button class="btn '+(tkF==='all'?'':'g')+'" data-tf="all">Todas</button><button class="btn g" id="tkr">↻</button></div><p class="muted">Os jogadores mandam pelo Menu › Ajuda dentro do jogo. A sua resposta aparece para eles lá.</p></div>'+
+  (L.length?'<div class="tw" style="margin-top:10px"><table><tr><th></th><th>Jogador</th><th>Assunto</th><th>Última mensagem</th><th>Quando</th><th>Situação</th></tr>'+L.map(t=>{const m=(t.msgs||[]).slice(-1)[0]||{};
+   return '<tr class="p" data-tk="'+esc(t.id)+'"><td>'+(t.seenA===false?tag('Nova','r'):'')+'</td><td><b>'+esc(t.name||'—')+'</b><br><span class="muted">'+esc(t.email||'')+'</span></td><td>'+esc(t.cat||'')+'</td><td>'+(m.f==='a'?'<span class="muted">Você: </span>':'')+esc((m.t||'').slice(0,90))+'</td><td>'+ago(t.upd)+'</td><td>'+(t.status==='closed'?tag('Resolvida','g'):t.status==='answered'?tag('Respondida','y'):tag('Aguardando','r'))+'</td></tr>'}).join('')+'</table></div>':'<div class="card" style="margin-top:10px">Nenhuma mensagem aqui.</div>');
+ $('t-tk').querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{tkF=b.dataset.tf;renderTk()});$('tkr').onclick=async()=>{await loadTk();renderTk()};
+ $('t-tk').querySelectorAll('[data-tk]').forEach(r=>r.onclick=()=>openTk(r.dataset.tk))}
+async function openTk(id){const t=TK.find(x=>x.id===id);if(!t)return;const m=$('modal');m.style.display='flex';
+ if(t.seenA===false){try{await FS.updateDoc(FS.doc(db,'tickets',id),{seenA:true});t.seenA=true;loadTk()}catch(e){}}
+ const draw=()=>{$('mbox').innerHTML='<div class="row"><h2 style="margin:0;flex:1">'+esc(t.name||'Jogador')+' · '+esc(t.cat||'')+'</h2><button class="btn g" id="mx">Fechar</button></div><p class="muted">'+esc(t.email||'')+' · versão '+esc(t.ver||'—')+' · <a href="#" id="tkp">ver ficha do jogador</a></p>'+
+  (t.msgs||[]).map(x=>'<div style="margin:6px 0;padding:8px 10px;border-radius:12px;'+(x.f==='a'?'background:#e6f0fb;margin-left:40px':'background:#eef7f0;margin-right:40px')+'"><span class="muted">'+(x.f==='a'?'Você (equipe)':esc(t.name||'Jogador'))+' · '+ago(x.at)+'</span><br>'+esc(x.t)+'</div>').join('')+
+  '<textarea id="tkt" rows="3" maxlength="800" placeholder="Escreva a resposta..." style="margin-top:8px"></textarea><div class="row" style="margin-top:6px"><button class="btn" id="tks">Responder</button><button class="btn g" id="tkc">'+(t.status==='closed'?'Reabrir':'Marcar como resolvida')+'</button></div><p id="tkm" class="muted"></p>';
+  $('mx').onclick=()=>{m.style.display='none';renderTk()};$('tkp').onclick=ev=>{ev.preventDefault();if(P.find(x=>x.id===t.uid))openP(t.uid);else $('tkm').textContent='Jogador ainda não aparece na lista.'};
+  $('tks').onclick=async()=>{const v=$('tkt').value.trim();if(!v)return;const msgs=(t.msgs||[]).concat([{f:'a',t:v.slice(0,800),at:Date.now()}]).slice(-40);
+   try{await FS.updateDoc(FS.doc(db,'tickets',id),{msgs,status:'answered',seenP:false,seenA:true,upd:Date.now()});t.msgs=msgs;t.status='answered';t.upd=Date.now();draw();$('tkm').textContent='Resposta enviada. O jogador vê em Menu › Ajuda.'}catch(e){$('tkm').textContent='Erro: '+(e.code||e.message)}};
+  $('tkc').onclick=async()=>{const st=t.status==='closed'?'open':'closed';try{await FS.updateDoc(FS.doc(db,'tickets',id),{status:st,upd:Date.now()});t.status=st;draw()}catch(e){$('tkm').textContent='Erro: '+(e.code||e.message)}}};
+ draw()}
 // ---------- ficha do jogador ----------
 async function openP(id){const p=P.find(x=>x.id===id);if(!p)return;const m=$('modal');m.style.display='flex';
  let sv='';try{const d=await FS.getDoc(FS.doc(db,'saves',id));if(d.exists()){const g=JSON.parse(d.data().v||'{}');sv='<h2>Jogo salvo na nuvem</h2><div class="kv"><span>Caixa</span><b>'+money(g.coins)+'</b><span>Clientes</span><b>'+(g.served||0)+'</b><span>Alas</span><b>'+(g.exp||0)+'</b><span>Fábrica</span><b>'+(g.fab&&g.fab.own?'sim':'não')+'</b><span>Fazenda</span><b>'+(g.farm&&g.farm.own?'sim':'não')+'</b><span>Importadora</span><b>'+(g.imp&&g.imp.own?'sim':'não')+'</b><span>Salvo</span><b>'+ago(d.data().at)+'</b></div>'}}catch(e){sv='<p class="muted">Sem acesso ao jogo salvo.</p>'}
@@ -121,7 +142,7 @@ async function openP(id){const p=P.find(x=>x.id===id);if(!p)return;const m=$('mo
  $('rst').onclick=async()=>{if(!confirm('Zerar TODO o progresso de '+(p.name||'o jogador')+'? Não dá para desfazer.'))return;try{await op({reset:true,msg:'Seu jogo foi reiniciado pela equipe.'});$('am').textContent='Pronto: o jogo dele recomeça quando abrir com a conta.'}catch(e){$('am').textContent='Erro: '+e.code}}}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').style.display='none'});
 // ---------- navegação ----------
-$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('nav').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));['ov','pl','sus','ev','msg'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t))});
+$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('nav').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));['ov','pl','sus','ev','msg','tk'].forEach(t=>$('t-'+t).classList.toggle('hide',t!==b.dataset.t));if(b.dataset.t==='tk')renderTk()});
 $('q').oninput=()=>renderPl();
 $('csv').onclick=()=>{const rows=[['nome','email','entrou_com','local','visto','caixa','caixa_forte','clientes','alas','horas','alertas']].concat(P.map(p=>[p.name,p.email,p.prov,place(p),p._last?new Date(p._last).toISOString():'',p.coins||0,p.bank||0,p.served||0,p.exp||0,hrs(p.playSec).toFixed(2),p._flags.map(f=>f[0]).join('; ')]));
  const csv=rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='jogadores-meu-mercado.csv';a.click()};

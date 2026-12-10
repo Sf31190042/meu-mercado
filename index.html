@@ -116,6 +116,7 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
     <button id="mbtn" type="button">📋 Missões<i id="mdot"></i></button>
     <button id="mapbtn" type="button">🗺 Mapa</button>
     <button id="filbtn" type="button">🏙 Filiais</button>
+    <button id="helpbtn" type="button">💬 Ajuda<i id="hdot" style="display:none;position:absolute;width:9px;height:9px;border-radius:50%;background:#e8453c;margin:-14px 0 0 2px"></i></button>
     <button id="theme" type="button">Cores</button>
     <button id="instB" type="button" style="pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#1fb37c;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer">📲 Instalar na tela</button>
     <button id="updB" type="button" style="pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#2f7fd1;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer">🔄 Atualizar jogo</button>
@@ -130,6 +131,7 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
   <div id="toast"><b></b><span></span></div>
   <div id="vila"><div class="vp" id="vilaP"></div></div>
   <div id="miss"><div class="vp" id="missP"></div></div>
+  <div id="helpO" style="position:absolute;inset:0;z-index:60;background:rgba(15,25,20,.55);display:none;align-items:center;justify-content:center;pointer-events:auto"><div class="vp" id="helpP" style="background:#fffdf6;border-radius:20px;padding:16px;width:min(92%,420px);max-height:86vh;overflow:auto;font:600 15px Fredoka,sans-serif;color:#173a2c"></div></div>
   <div id="filO" style="position:absolute;inset:0;z-index:50;background:rgba(15,25,20,.55);display:none;align-items:center;justify-content:center;pointer-events:auto"><div class="vp" id="filP" style="background:#fffdf6;border-radius:20px;padding:16px;width:min(92%,400px);max-height:86vh;overflow:auto;font:600 15px Fredoka,sans-serif;color:#173a2c"></div></div>
   <div id="mapa" style="position:absolute;inset:0;z-index:50;background:rgba(15,25,20,.55);display:none;align-items:center;justify-content:center;pointer-events:auto"><div class="vp" id="mapaP" style="background:#fffdf6;border-radius:22px;width:min(420px,94vw);max-height:86vh;overflow:auto;padding:16px;box-shadow:0 8px 0 rgba(0,0,0,.25);font-family:Fredoka,sans-serif;color:#173a2c"></div></div>
 </div>
@@ -258,7 +260,7 @@ function openSub(url){if(FIL>=0){toast('Disponível no mercado principal','Volte
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612100740';
+const GAME_VER='202612100744';
 function verCheck(){if(GAME_VER.startsWith('__')||FIL>=0)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,3000);setInterval(verCheck,120000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});addEventListener('pageshow',()=>verCheck());addEventListener('focus',()=>verCheck());addEventListener('online',()=>verCheck());
 setTimeout(()=>{const b=document.getElementById('updB');if(!b)return;if(!GAME_VER.startsWith('__'))b.textContent='🔄 Atualizar jogo · v'+GAME_VER.slice(4,8)+'.'+GAME_VER.slice(8);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();forceUpdate()})},0);
@@ -324,7 +326,7 @@ function playTour(){const f=document.createElement('iframe');f.id='tourF';f.src=
 addEventListener('message',e=>{if(e.data&&e.data.mm==='tourEnd'){const f=document.getElementById('tourF');if(f)f.remove();G.tourDone=1;save();introClose()}});
 function introClose(){INTRO=false;document.getElementById('intro').style.display='none';try{sessionStorage.setItem('mmIntro','1')}catch(e){}}
 setTimeout(()=>{if(FIL>=0){filSetup();return}let seen=false;try{seen=sessionStorage.getItem('mmIntro')==='1'}catch(e){}if(!seen)introHome()},0);
-function filSetup(){['gbtn','fbbtn','vbtn','mapbtn','filbtn','reset','instB','updB'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
+function filSetup(){['gbtn','fbbtn','vbtn','mapbtn','filbtn','helpbtn','reset','instB','updB'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
  const hud=document.querySelector('.hud')||document.body,b=document.createElement('button');b.type='button';b.textContent='⬅ Mercado principal';
  b.style.cssText='pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#2f7fd1;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer;flex:0 0 auto';
  b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();save();if(window.parent!==window)window.parent.postMessage({mm:'close'},'*');else location.href='index.html'});hud.insertBefore(b,hud.firstChild);
@@ -375,6 +377,7 @@ const vOnline=p=>Date.now()-tsMs(p.lastSeen)<90000;
 const money=v=>'$'+Math.floor(v).toLocaleString('pt-BR');
 function updVila(){const b=document.getElementById('vbtn');if(b)b.hidden=!FB_CFG}
 async function vilaStart(u,FS,db){vila.FS=FS;vila.db=db;vila.uid=u.uid;vila.user=u;vila.name=(u.displayName||'Jogador').split(' ')[0];vila.on=true;updVila();
+ setTimeout(()=>helpLoad().then(L=>{if(L.some(t=>t.seenP===false))toast('A equipe respondeu!','Abra Menu › Ajuda para ver a resposta.')}),4000);
  try{const snap=await FS.getDoc(FS.doc(db,'players',u.uid));let code=snap.exists()?snap.data().code:'';if(snap.exists())adminCheck(snap.data());adminMsg();
   for(let i=0;i<6&&!code;i++){const c=Math.random().toString(36).slice(2,8).toUpperCase();if(c.length<6)continue;try{await FS.setDoc(FS.doc(db,'codes',c),{uid:u.uid});code=c}catch(e){}}
   vila.code=code;await vilaBeat();vilaEvents();raidResult();
@@ -533,6 +536,33 @@ document.getElementById('mapa').addEventListener('click',e=>{e.stopPropagation()
  if(v==='go'||v==='gofab'){save();cloudPush();b.textContent='Indo...';document.getElementById('mapa').style.display='none';openSub(v==='go'?'fazenda.html':'fabrica.html')}});
 ['pointerdown','touchstart','mousedown'].forEach(ev=>document.getElementById('mapa').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
 document.getElementById('mapbtn').addEventListener('click',e=>{e.stopPropagation();mapRender();document.getElementById('mapa').style.display='flex'});
+// MENU › AJUDA: o jogador manda mensagem para a equipe e vê as respostas (coleção tickets no Firestore)
+let helpT=[];const HCAT=['Problema no jogo','Login / conta','Dinheiro / compras','Sugestão','Outro'];
+async function helpLoad(){if(!vila.on||!vila.db)return[];try{const q=await vila.FS.getDocs(vila.FS.query(vila.FS.collection(vila.db,'tickets'),vila.FS.where('uid','==',vila.uid)));helpT=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.upd||0)-(a.upd||0))}catch(e){}
+ const n=helpT.filter(t=>t.seenP===false).length;const hd=document.getElementById('hdot');if(hd)hd.style.display=n?'inline-block':'none';if(n){const md=document.getElementById('menuDot');if(md)md.style.display='block'}return helpT}
+function helpRender(){const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),el=document.getElementById('helpP');
+ let h='<button data-h="close" style="float:right;border:0;background:#eee;border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer">✕</button><h2 style="margin:0 0 4px">💬 Ajuda</h2>';
+ if(!vila.on){h+='<p style="color:#5a6b62;font-weight:500">Para falar com a equipe, entre com a sua conta (Menu › Entrar com Google). Assim a resposta chega para você aqui mesmo.</p>';el.innerHTML=h;return}
+ h+='<p style="margin:0 0 8px;color:#5a6b62;font-weight:500">Achou um problema, perdeu algo ou tem uma ideia? Escreva para a equipe. A resposta aparece aqui.</p>';
+ h+='<select id="hcat" style="width:100%;padding:8px;border-radius:10px;border:1px solid #ccd;font:600 14px Fredoka,sans-serif">'+HCAT.map(c=>'<option>'+c+'</option>').join('')+'</select>';
+ h+='<textarea id="htxt" rows="3" maxlength="600" placeholder="Conte o que aconteceu..." style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border-radius:10px;border:1px solid #ccd;font:500 14px Fredoka,sans-serif"></textarea>';
+ h+='<button data-h="send" style="width:100%;border:0;border-radius:999px;padding:10px;margin-top:6px;font:700 15px Fredoka,sans-serif;background:#2f9e5b;color:#fff;cursor:pointer">Enviar mensagem</button>';
+ if(helpT.length)h+='<h3 style="margin:14px 0 4px">Suas mensagens</h3>';
+ helpT.forEach(t=>{const st=t.status==='closed'?'Resolvido':t.status==='answered'?'Respondido':'Aguardando a equipe';
+  h+='<div style="background:#fff;border-radius:14px;padding:10px;margin:8px 0;box-shadow:0 2px 0 rgba(0,0,0,.08)"><b>'+esc(t.cat)+'</b> <small style="color:'+(t.status==='answered'?'#2f7fd1':t.status==='closed'?'#2f9e5b':'#a0702a')+'">· '+st+'</small>';
+  (t.msgs||[]).forEach(m=>{h+='<div style="margin:6px 0;padding:7px 9px;border-radius:12px;font-weight:500;font-size:14px;'+(m.f==='a'?'background:#e6f0fb;margin-right:24px':'background:#eef7f0;margin-left:24px;text-align:right')+'"><small style="display:block;color:#5a6b62">'+(m.f==='a'?'Equipe Meu Mercado':'Você')+'</small>'+esc(m.t)+'</div>'});
+  if(t.status!=='closed')h+='<div style="display:flex;gap:6px"><input id="hr_'+t.id+'" maxlength="600" placeholder="Responder..." style="flex:1;padding:7px;border-radius:10px;border:1px solid #ccd;font:500 14px Fredoka,sans-serif"><button data-h="rep'+t.id+'" style="border:0;border-radius:999px;padding:0 12px;font:700 13px Fredoka,sans-serif;background:#2f7fd1;color:#fff">Enviar</button></div>';
+  h+='</div>'});
+ el.innerHTML=h}
+document.getElementById('helpbtn').addEventListener('click',async e=>{e.stopPropagation();document.getElementById('helpO').style.display='flex';helpRender();await helpLoad();helpRender();
+ const un=helpT.filter(t=>t.seenP===false);for(const t of un){try{await vila.FS.updateDoc(vila.FS.doc(vila.db,'tickets',t.id),{seenP:true});t.seenP=true}catch(e){}}const hd=document.getElementById('hdot');if(hd)hd.style.display='none'});
+document.getElementById('helpO').addEventListener('click',async e=>{e.stopPropagation();const b=e.target.closest('[data-h]'),ov=document.getElementById('helpO');if(!b){if(e.target===ov)ov.style.display='none';return}const v=b.dataset.h;
+ if(v==='close'){ov.style.display='none';return}
+ const F=vila.FS,db=vila.db;if(!F||!db)return;
+ if(v==='send'){const t=(document.getElementById('htxt').value||'').trim();if(t.length<3)return toast('Escreva a mensagem','Conte o que aconteceu.');b.disabled=true;
+  try{await F.addDoc(F.collection(db,'tickets'),{uid:vila.uid,name:vila.name||'Jogador',email:(vila.user&&vila.user.email)||'',cat:document.getElementById('hcat').value,status:'open',seenA:false,seenP:true,at:F.serverTimestamp(),upd:Date.now(),ver:GAME_VER,msgs:[{f:'p',t:t.slice(0,600),at:Date.now()}]});toast('Mensagem enviada!','A equipe vai responder aqui em Ajuda.');await helpLoad();helpRender()}catch(err){toast('Não deu para enviar','Tente de novo em instantes.');b.disabled=false}return}
+ if(v.startsWith('rep')){const id=v.slice(3),inp=document.getElementById('hr_'+id),t=(inp&&inp.value||'').trim();if(!t)return;const tk=helpT.find(x=>x.id===id);if(!tk)return;
+  try{await F.updateDoc(F.doc(db,'tickets',id),{msgs:(tk.msgs||[]).concat([{f:'p',t:t.slice(0,600),at:Date.now()}]).slice(-40),status:'open',seenA:false,upd:Date.now()});await helpLoad();helpRender()}catch(err){toast('Não deu para enviar','Tente de novo em instantes.')}}});
 // MENU › FILIAIS: ver as filiais, mandar dinheiro do mercado principal e entrar para jogar
 let filAmt=10000;
 function filRenderM(){const C=G.cd,fl=(C&&C.fil)||[],done=C&&C.own&&(C.rec||0)>=3&&(C.expd||0)>=3&&(C.cap||0)>=2&&(C.ger||0)>=1,money=v=>'$'+Math.floor(v).toLocaleString('pt-BR');
