@@ -231,7 +231,7 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612092336';
+const GAME_VER='202612092348';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 
@@ -273,8 +273,8 @@ const TOUR=[
  {a:'🛒👋',t:'Bem-vindo ao seu mercado!',h:'<p>Você começa com uma lojinha. Os clientes pegam produtos nas prateleiras e pagam no caixa. Você cobra, repõe e junta o dinheiro.</p><p>Arraste o dedo na tela para andar. Para comprar uma melhoria, fique parado em cima da placa.</p>'},
  {a:'🧑‍💼🧺📦',t:'Monte a sua equipe',h:'<ul><li><b>Caixas</b> (até 5): cobram os clientes por você.</li><li><b>Repositores</b> (até 10): enchem as prateleiras.</li><li><b>Estoquistas</b>: descarregam o caminhão no estoque.</li><li><b>Gerente</b>: pede mercadoria e cuida da loja.</li><li><b>Seguranças</b> e <b>tesoureiros</b> para a loja grande.</li></ul>'},
  {a:'🏬➡️🏬',t:'Faça a loja crescer',h:'<p>Amplie a loja até 5 alas, com seções novas: casa, brinquedos e máquinas. Abra café, autoatendimento, estacionamento pago e entregas em casa com motos, carros e caminhões.</p>'},
- {a:'🏭💲',t:'Compre a sua fábrica',h:'<p>Com a loja grande, compre a fábrica. Sem ela, cada caminhão de mercadoria custa <b>65%</b> do preço de venda. Com a fábrica, cai para <b>45%</b>.</p><p>Os operários levam os insumos às máquinas, e o gerente de expedição manda tudo para o mercado sozinho.</p>'},
- {a:'🌾🐄',t:'Depois, a fazenda',h:'<p>A fazenda planta frutas, trigo e milho e cria vacas e gado. Ela abastece a fábrica, e com as duas o custo cai para só <b>25%</b>.</p><p>Com tudo contratado, a fábrica e a fazenda trabalham até enquanto você está fora.</p>'},
+ {a:'🏭💲',t:'Compre a sua fábrica',h:'<p>Com a loja grande, compre a fábrica. Sem ela, cada caminhão de mercadoria custa <b>40%</b> do preço de venda. Com a fábrica, cai para <b>28%</b>.</p><p>Os operários levam os insumos às máquinas, e o gerente de expedição manda tudo para o mercado sozinho.</p>'},
+ {a:'🌾🐄',t:'Depois, a fazenda',h:'<p>A fazenda planta frutas, trigo e milho e cria vacas e gado. Ela abastece a fábrica, e com as duas o custo cai para só <b>15%</b>.</p><p>Com tudo contratado, a fábrica e a fazenda trabalham até enquanto você está fora.</p>'},
  {a:'🚢📦',t:'Importadora',h:'<p>Receba containers com toalhas, louças, panelas, brinquedos e eletrodomésticos. Os funcionários guardam tudo e mandam para o mercado.</p>'},
  {a:'🏘️🕵️🏦',t:'A vila dos amigos',h:'<p>Entre com Google ou Facebook, adicione amigos e dispute o ranking.</p><p>À noite dá para <b>invadir a loja</b> de quem está dormindo: passe pelas câmeras, lasers e seguranças e leve 10% do caixa. Se for pego, paga fiança, advogado e indenização. Proteja-se com câmeras e com o <b>caixa-forte</b>.</p>'},
  {a:'🗺️🚚🏙️',t:'E tem muito mais vindo',h:'<p><span class="soon">EM BREVE</span> Centro de distribuição, mercados em outras cidades, seu próprio banco, comércio entre os amigos da vila e eventos de Natal e Páscoa.</p><p><b>Agora é com você. Bora construir o seu império!</b></p>'}];
@@ -538,8 +538,8 @@ const worldW=()=>400+AREA_W*G.exp;
 const expPad=()=>({x:worldW()-64,y:432,w:58,h:58});
 const MAXEXP=5,FAB_COST=2000000,IMP_COST=800000,BANKPCT=[0,.30,.45,.60,.70],BANKFEE=.02,BANKCOST=[5000,30000,120000,400000];let goT=0;
 function planOrder(){const own=ownedP().sort((a,b)=>G.dep[a]/maxd(a)-G.dep[b]/maxd(b)),top=own.slice(0,Math.min(3,own.length)),boxes=[];if(!top.length)return boxes;for(let k=0;k<6+2*G.empil;k++)boxes.push(top[k%top.length]);return boxes}
-// custo da mercadoria: 65% do preço de venda; com a fábrica 45%; com fábrica e fazenda 25% (frutas: 25% com a fazenda; casa/brinquedos/máquinas: 45% com a importadora)
-function costRate(p){const fab=!!(G.fab&&G.fab.own),farm=!!(G.farm&&G.farm.own),imp=!!(G.imp&&G.imp.own);if(p===0)return farm?.25:.65;if(p<=8)return fab?(farm?.25:.45):.65;return imp?.45:.65}
+// custo da mercadoria: 40% do preço de venda; com a fábrica 28%; com fábrica e fazenda 15% (frutas: 15% com a fazenda; casa/brinquedos/máquinas: 28% com a importadora)
+function costRate(p){const fab=!!(G.fab&&G.fab.own),farm=!!(G.farm&&G.farm.own),imp=!!(G.imp&&G.imp.own);if(p===0)return farm?.15:.40;if(p<=8)return fab?(farm?.15:.28):.40;return imp?.28:.40}
 const orderCost=()=>Math.round(10+planOrder().reduce((s,p)=>s+PR[p].p*BOX*costRate(p),0));
 const crateZone=i=>({x:CR[i].x-26,y:46,w:52,h:72});
 const shelfZone=j=>{const d=SHD(j);return{x:d.x-8,y:d.y-14,w:d.w+16,h:76}};

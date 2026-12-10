@@ -60,9 +60,9 @@ const KEY='meuMercado3d';
 let G=null;try{G=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!G)G={coins:0,served:0};
 // INSUMOS: os que vêm da fazenda (farm = índice no galpão da fazenda) e os que vêm do fornecedor. A água é encanada (grátis).
-// preço do fornecedor: ~45% do preço de venda do produto final no mercado
-const RAW=[{n:'Trigo',col:'#e0b84a',farm:1,price:2.2},{n:'Leite cru',col:'#f4f4f4',farm:3,price:2.7},{n:'Carne bruta',col:'#b5403f',farm:4,price:5.4},{n:'Cereal',col:'#f2c230',farm:2,price:3.1},
- {n:'Açúcar',col:'#ffffff',price:1.5},{n:'Chocolate',col:'#5a3420',price:3},{n:'Xarope de guaraná',col:'#8b1e1e',price:2},{n:'Limpeza a granel',col:'#7a6fd6',price:4}];
+// preço do fornecedor: ~28% do preço de venda do produto final no mercado
+const RAW=[{n:'Trigo',col:'#e0b84a',farm:1,price:1.4},{n:'Leite cru',col:'#f4f4f4',farm:3,price:1.7},{n:'Carne bruta',col:'#b5403f',farm:4,price:3.4},{n:'Cereal',col:'#f2c230',farm:2,price:1.9},
+ {n:'Açúcar',col:'#ffffff',price:.9},{n:'Chocolate',col:'#5a3420',price:1.9},{n:'Xarope de guaraná',col:'#8b1e1e',price:1.2},{n:'Limpeza a granel',col:'#7a6fd6',price:2.5}];
 // MÁQUINAS: receita = lista de insumos (1 de cada faz 1 produto). água = usa água encanada.
 const MACH=[
  {n:'Padaria',rec:[0],agua:1,out:0,col:'#d9963f',cost:0},
