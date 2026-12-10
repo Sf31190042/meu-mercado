@@ -198,7 +198,7 @@ const PADS=[
  {k:'empil',x:562,y:-94,w:70,label:'Empilhadeira',max:1,area:0,cost:()=>500},
  {k:'cx2',x:236,y:466,w:120,h:52,label:'Abrir caixa 2',max:1,area:0,cost:()=>250,hideDone:1},
  {k:'cx3',x:430,y:466,w:120,h:52,label:'Abrir caixa 3',max:1,area:1,cost:()=>600,hideDone:1},
- {k:'tes',x:430,y:466,w:120,h:52,label:'Tesoureiro',titles:['Contratar tesoureiro','Tesoureiro nível 2','Tesoureiro nível 3'],max:3,area:1,cost:l=>[8000,15000,30000][l],showIf:()=>G.cx3&&G.fab&&G.fab.own},
+ {k:'tes',x:1460,y:642,w:72,label:'Tesoureiro',titles:['Contratar tesoureiro','Tesoureiro nível 2','Tesoureiro nível 3'],max:3,area:5,cost:l=>[8000,15000,30000][l]},
  {k:'cx4',x:650,y:466,w:110,h:52,label:'Abrir caixa 4',max:1,area:2,cost:()=>1500,hideDone:1},
  {k:'cx5',x:766,y:466,w:110,h:52,label:'Abrir caixa 5',max:1,area:2,cost:()=>2500,hideDone:1,showIf:()=>G.cx4},
  {k:'park',x:1370,y:642,w:72,label:'Estacionamento',titles:['Abrir estacionamento','+6 vagas','+6 vagas'],max:3,area:5,cost:l=>[1500,4000,9000][l]},
