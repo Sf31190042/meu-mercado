@@ -198,7 +198,7 @@ const PADS=[
  {k:'empil',x:562,y:-94,w:70,label:'Empilhadeira',max:1,area:0,cost:()=>500},
  {k:'cx2',x:236,y:466,w:120,h:52,label:'Abrir caixa 2',max:1,area:0,cost:()=>250,hideDone:1},
  {k:'cx3',x:430,y:466,w:120,h:52,label:'Abrir caixa 3',max:1,area:1,cost:()=>600,hideDone:1},
- {k:'tes',x:430,y:466,w:120,h:52,label:'Tesoureiro',titles:['Contratar tesoureiro','2º tesoureiro'],max:2,area:1,cost:l=>[8000,15000][l],showIf:()=>G.cx3&&G.fab&&G.fab.own},
+ {k:'tes',x:430,y:466,w:120,h:52,label:'Tesoureiro',titles:['Contratar tesoureiro','Tesoureiro nível 2','Tesoureiro nível 3'],max:3,area:1,cost:l=>[8000,15000,30000][l],showIf:()=>G.cx3&&G.fab&&G.fab.own},
  {k:'cx4',x:650,y:466,w:110,h:52,label:'Abrir caixa 4',max:1,area:2,cost:()=>1500,hideDone:1},
  {k:'cx5',x:766,y:466,w:110,h:52,label:'Abrir caixa 5',max:1,area:2,cost:()=>2500,hideDone:1,showIf:()=>G.cx4},
  {k:'park',x:1370,y:642,w:72,label:'Estacionamento',titles:['Abrir estacionamento','+6 vagas','+6 vagas'],max:3,area:5,cost:l=>[1500,4000,9000][l]},
@@ -231,7 +231,7 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612092328';
+const GAME_VER='202612092331';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 
@@ -645,10 +645,10 @@ function update(dt){
     GER.path=route(GER,tg);GER.t=1.5+Math.random()*2}}}
 
  // ===== tesoureiros: recolhem o dinheiro dos caixas, café e banheiro =====
- while(TES.length<(G.tes||0)){const k=TES.length;TES.push({x:150+k*40,y:560,mv:false,path:[],tgt:-1,id:'ts'+k,home:{x:150+k*40,y:560}})}
+ while(TES.length<Math.min(1,G.tes||0)){const k=TES.length;TES.push({x:150+k*40,y:560,mv:false,path:[],tgt:-1,id:'ts'+k,home:{x:150+k*40,y:560}})}
  for(const t of TES){
   if(t.tgt<0){let best=-1,bv=.5;G.pile.forEach((v,i)=>{if(v>bv&&!TES.some(o=>o!==t&&o.tgt===i)){bv=v;best=i}});if(best>=0){t.tgt=best;t.path=route(t,{x:PILE[best].x,y:PILE[best].y+10})}}
-  if(step(t,120,dt)){if(t.tgt>=0){const i=t.tgt,a=G.pile[i];if(a>0){G.pile[i]=0;G.coins+=a;mis('coins',a);float(PILE[i].x,PILE[i].y,'+$'+Math.floor(a),'#1f8a3a')}t.tgt=-1;t.path=route(t,t.home)}}}
+  if(step(t,120*[1,1,1.45,1.9][G.tes||1],dt)){if(t.tgt>=0){const i=t.tgt,a=G.pile[i];if(a>0){G.pile[i]=0;G.coins+=a;mis('coins',a);float(PILE[i].x,PILE[i].y,'+$'+Math.floor(a),'#1f8a3a')}t.tgt=-1;t.path=route(t,t.home)}}}
  // ===== ladrões =====
  if(G.exp>=2&&G.served>=40){thiefT-=dt;if(thiefT<=0){thiefT=600;
   const act=THV.filter(t=>t.st==='in'||t.st==='steal'||t.st==='run').length,tg=OS.filter(j=>shS(j).stock>=3);
