@@ -258,7 +258,7 @@ function openSub(url){if(FIL>=0){toast('Disponível no mercado principal','Volte
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612100648';
+const GAME_VER='202612100705';
 function verCheck(){if(GAME_VER.startsWith('__')||FIL>=0)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,3000);setInterval(verCheck,120000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});addEventListener('pageshow',()=>verCheck());addEventListener('focus',()=>verCheck());addEventListener('online',()=>verCheck());
 setTimeout(()=>{const b=document.getElementById('updB');if(!b)return;if(!GAME_VER.startsWith('__'))b.textContent='🔄 Atualizar jogo · v'+GAME_VER.slice(4,8)+'.'+GAME_VER.slice(8);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();forceUpdate()})},0);
@@ -1493,9 +1493,9 @@ function build3D(){
   const inLot=q=>q.x>57.4&&q.x<80.2&&q.z>21.2&&q.z<33.6,inYard=q=>q.x>44.4&&q.x<57.6&&q.z>21.2&&q.z<33.6,zoneOf=q=>inLot(q)?1:inYard(q)?2:0;
   const len=e=>e.kind==='moto'?1.9:e.kind==='cam'?4.2:3.9;
   E.forEach(e=>{if(!e.mv)return;const ca=Math.cos(e.q.a),sa=Math.sin(e.q.a);let block=false;
-   for(const o of E){if(o===e||o.vis===false)continue;const dx=o.q.x-e.q.x,dz=o.q.z-e.q.z,fw=dx*ca+dz*sa,lat=Math.abs(-dx*sa+dz*ca);
+   for(const o of E){if(o===e||o.vis===false||!o.mv)continue;const dx=o.q.x-e.q.x,dz=o.q.z-e.q.z,fw=dx*ca+dz*sa,lat=Math.abs(-dx*sa+dz*ca);
     if(fw>.3&&fw<(len(e)+len(o))/2+.7&&lat<1.55){if(o.mv){const dot=Math.cos(o.q.a)*ca+Math.sin(o.q.a)*sa;if(dot<.3&&e.id<o.id)continue}block=true;break}}
-   if(block||e.wait){e.ent.wt=(e.ent.wt||0)+dt}if((e.ent.wt||0)>6){block=false;e.ent.wt=-2}
+   if(block||e.wait){e.ent.wt=(e.ent.wt||0)+dt}if((e.ent.wt||0)>4){block=false;e.ent.wt=-3}
    if(!block){const f=e.ent.t/e.dur,nq=pathPos(e.pts,ease(f+.06)),z0=zoneOf(e.q),z1=zoneOf(nq),z=z1||z0;
     if(z&&(z0!==z1||f<.12)){for(const o of E){if(o===e||!o.mv||zoneOf(o.q)!==z)continue;const of_=o.ent.t/o.dur;if(z0===z&&f>=.12)continue;
       if(z0!==z1&&!(zoneOf(o.q)===z))continue;if(z0===z&&f<.12&&of_<.12&&o.id>e.id)continue;block=true;break}}}
