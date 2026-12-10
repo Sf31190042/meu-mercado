@@ -231,7 +231,7 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612092331';
+const GAME_VER='202612092332';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 
@@ -1396,6 +1396,11 @@ function build3D(){
   REPS.forEach(o=>syncChar(o,'staff','#ffffff','#7a4a24',o.uni,dt));
   ESS.forEach(o=>syncChar(o,'staff','#ffffff','#3b2a1e',o.uni,dt));
   TES.forEach(o=>syncChar(o,'staff','#ffffff','#3b2a1e','#f2c230',dt));
+  // tesourinha abrindo e fechando em cima da cabeça do tesoureiro
+  TES.forEach(o=>{const S=chars.get(o.id);if(!S)return;
+   if(!S.sci){const g=new THREE.Group(),blade=c=>{const b=new THREE.Group();b.add(mesh(box(.07,.5,.03),'#d9dde3',0,.25,0,{noCast:true}));const r=new THREE.Mesh(new THREE.TorusGeometry(.1,.035,8,16),new THREE.MeshStandardMaterial({color:c,roughness:.4}));r.position.set(0,-.12,0);b.add(r);return b};
+    const b1=blade('#e8453c'),b2=blade('#e8453c');g.add(b1);g.add(b2);g.add(mesh(sph(.035),'#2a2d33',0,0,.02,{noCast:true}));g.userData={b1,b2};g.position.y=2.45;g.scale.setScalar(1.7);S.g.add(g);S.sci=g}
+   const a=.12+Math.abs(Math.sin(T*5))*.45;S.sci.userData.b1.rotation.z=a;S.sci.userData.b2.rotation.z=-a;S.sci.rotation.y=-S.g.rotation.y+Math.sin(T*1.2)*.4;S.sci.position.y=2.45+Math.sin(T*3)*.06});
   if(G.barista&&G.cafe&&G.exp>=2){const S=syncChar({x:CAFE.staff.x-30,y:CAFE.staff.y,mv:false,id:'bar'},'staff','#ffffff','#3b2a1e','#9a6236',dt);S.yaw=0}
   if(G.faxina&&G.bath&&G.exp>=2)syncChar(FX,'staff','#ffffff','#7a4a24',FX.uni,dt);
   for(let i=0;i<role('caixa').n;i++)if(ctrOpen(i)){const o={x:STAFF[i].x-44,y:470,mv:false,id:'cx'+i};const S=syncChar(o,'staff','#ffffff','#1d1d1d','#3fae78',dt);S.yaw=0}
