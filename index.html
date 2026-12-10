@@ -3,6 +3,7 @@
 <head>
 <script>window.FB_CFG={apiKey:"AIzaSyCVGBG-EOkbjY8JmG1djxA6thBdPdUHV9w",authDomain:"meu-mercado-982a1.firebaseapp.com",projectId:"meu-mercado-982a1",storageBucket:"meu-mercado-982a1.firebasestorage.app",messagingSenderId:"711665189348",appId:"1:711665189348:web:5811acc644b792682e47f1"};</script>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#1fb37c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Meu Mercado">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Meu Mercado</title>
@@ -115,6 +116,7 @@ body{background:#1f5e47;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-se
     <button id="mbtn" type="button">📋 Missões<i id="mdot"></i></button>
     <button id="mapbtn" type="button">🗺 Mapa</button>
     <button id="theme" type="button">Cores</button>
+    <button id="instB" type="button" style="pointer-events:auto;font:700 13px Fredoka,sans-serif;border:0;border-radius:999px;padding:0 14px;min-height:36px;background:#1fb37c;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18);cursor:pointer">📲 Instalar na tela</button>
     <button id="reset" type="button">Recomeçar</button>
   </div>
   <button id="drop" type="button">Soltar ✋</button>
@@ -184,8 +186,8 @@ const PADS=[
  {k:'cesta',x:228,y:642,w:84,label:'Cesta maior',max:2,area:0,cost:l=>[80,200][l]},
  {k:'auto',x:312,y:642,w:84,label:'Autoatendimento',max:4,area:0,cost:l=>[500,800,1200,1800][l]},
  {k:'rapido',x:410,y:642,w:72,label:'Caixa rápido',max:2,area:1,cost:l=>[300,700][l]},
- {k:'tenis',x:488,y:642,w:72,label:'Patins',titles:['Patins 1 rodinha','Patins 2 rodinhas'],max:2,area:1,cost:l=>[80,250][l],hideDone:1},
- {k:'foguete',x:488,y:642,w:72,label:'Patins foguete',rocket:1,max:1,area:1,cost:()=>1000,showIf:()=>G.tenis>=2,need:()=>rocketOn()?'Ativo '+rocketLeft():null},
+ {k:'tenis',x:488,y:642,w:72,label:'Patinete',titles:['Patinete 1 rodinha','Patinete 2 rodinhas'],max:2,area:1,cost:l=>[80,250][l],hideDone:1},
+ {k:'foguete',x:488,y:642,w:72,label:'Patinete foguete',rocket:1,max:1,area:1,cost:()=>1000,showIf:()=>G.tenis>=2,need:()=>rocketOn()?'Ativo '+rocketLeft():null},
  {k:'propag',x:566,y:642,w:72,label:'Propaganda',max:2,area:1,cost:l=>[400,900][l]},
  {k:'barista',x:650,y:642,w:72,label:'Barista',max:1,area:2,cost:()=>500,need:()=>G.cafe?null:'Abra o café'},
  {k:'seg',x:806,y:642,w:70,label:'Segurança',titles:['Contratar segurança','2º segurança'],max:2,area:2,cost:l=>[700,1500][l]},
@@ -202,12 +204,13 @@ const PADS=[
  {k:'dmoto',x:726,y:642,w:72,label:'Motos de entrega',titles:['1ª moto de entrega','2ª moto','3ª moto','4ª moto','5ª moto'],max:5,area:3,cost:l=>[1200,1800,2600,3600,5000][l],hideDone:1},
  {k:'dcarro',x:726,y:642,w:72,label:'Carros de entrega',titles:['1º carro de entrega','2º carro','3º carro','4º carro','5º carro'],max:5,area:3,cost:l=>[6000,8000,10000,13000,16000][l],hideDone:1,showIf:()=>G.dmoto>=5},
  {k:'dcam',x:726,y:642,w:72,label:'Caminhões de entrega',titles:['1º caminhão de entrega','2º caminhão','3º caminhão','4º caminhão','5º caminhão'],max:5,area:3,cost:l=>[20000,26000,33000,41000,50000][l],showIf:()=>G.dcarro>=5},
+ {k:'magic',x:1250,y:642,w:72,label:'Itens mágicos',titles:['Tapete voador','Vassoura voadora','Varinha mágica'],max:3,area:4,cost:l=>[150000,600000,1500000][l],need:l=>l===1&&G.exp<5?'Libera com a loja completa':l===2&&!(G.fab&&G.fab.own)?'Libera com a fábrica':null},
  {k:'cafe',x:690,y:224,w:116,label:'Abrir cafeteria',max:1,area:2,cost:()=>500,hideDone:1}];
 PADS.forEach(p=>p.h=p.h||58);
 const OP={x:250,y:-94,w:84,h:58},TRUCKX=30;
 const COLS=['#5b8def','#e85d75','#46b37b','#f39c33','#9b6ad6','#38a3b8','#d9534f','#7a8b99'];
 const HAIR=['#3b2a1e','#7a4a24','#e0b04a','#1d1d1d','#b5462f','#9a9a9a'];
-const KEYS=['caixa','rep','cesta','tenis','rapido','auto','propag','estoq','ger','big','empil','barista','faxina','cx2','cafe','bath','cx3','foguete','seg','tes','cx4','cx5','park','dmoto','dcarro','dcam'];
+const KEYS=['caixa','rep','cesta','tenis','rapido','auto','propag','estoq','ger','big','empil','barista','faxina','cx2','cafe','bath','cx3','foguete','seg','tes','cx4','cx5','park','dmoto','dcarro','dcam','magic'];
 const STEPS={caixa:[['h',150],['l',250],['l',450],['h',400,'cx2'],['h',700,'cx3'],['h',1500,'cx4'],['h',2500,'cx5']],rep:[['h',250],['l',300],['l',550],['h',600],['h',900],['h',1200],['h',1600],['h',2000],['h',2500],['h',3000],['h',3600],['h',4200]],estoq:[['h',200],['l',300],['l',500],['h',450]]};
 const NAMES={caixa:'caixa',rep:'repositor',estoq:'estoquista'};
 function role(k){const s=STEPS[k].slice(0,G[k]);return{n:s.filter(a=>a[0]==='h').length,lv:1+s.filter(a=>a[0]==='l').length}}
@@ -216,7 +219,7 @@ function roleTitle(k,step){const st=STEPS[k][step],r=role(k),nm=NAMES[k];if(!st)
 function fresh(){const g={coins:0,served:0,pile:[0,0,0,0,0,0,0,0,0],items:{},exp:0,expPaid:0,orderPaid:0,padPaid:{},
  sh:[{own:1,stock:4,lvl:0,paid:0,upPaid:0}],dep:PR.map((_,i)=>i===0?60:0),stall:[{d:0,u:0},{d:0,u:0}],truck:{st:'parked',x:TRUCKX,boxes:[0,0]}};
  KEYS.forEach(k=>{g[k]=0;g.padPaid[k]=0});return g}
-function normalize(s){if(s&&(s.sh||s.s)){const g=Object.assign(fresh(),s);if(typeof g.coins!=="number"||!isFinite(g.coins))g.coins=5000;if(g.bath||g.faxina){g.coins+=(g.bath?350:0)+(g.faxina?450:0)+((g.pile&&g.pile[4])||0);g.bath=0;g.faxina=0;if(g.pile)g.pile[4]=0}if(!(g.fabPaid>=0))g.fabPaid=0;if(!Array.isArray(g.pile))g.pile=[];while(g.pile.length<9)g.pile.push(0);if(Array.isArray(g.dep))g.dep=g.dep.map((v,i)=>PR[i]?Math.min(v,Math.round(PR[i].md*[1,1.5,2][g.big||0])):v);g.padPaid=Object.assign(fresh().padPaid,s.padPaid||{});
+function normalize(s){if(s&&(s.sh||s.s)){const g=Object.assign(fresh(),s);if(typeof g.coins!=="number"||!isFinite(g.coins))g.coins=5000;if(g.bath||g.faxina){g.coins+=(g.bath?350:0)+(g.faxina?450:0)+((g.pile&&g.pile[4])||0);g.bath=0;g.faxina=0;if(g.pile)g.pile[4]=0}if(!(g.fabPaid>=0))g.fabPaid=0;if(g.items&&g.magic==null){const it=g.items;g.magic=(it.carpet?1:0)+(it.broom?1:0)+(it.wand?1:0)}if(!Array.isArray(g.pile))g.pile=[];while(g.pile.length<9)g.pile.push(0);if(Array.isArray(g.dep))g.dep=g.dep.map((v,i)=>PR[i]?Math.min(v,Math.round(PR[i].md*[1,1.5,2][g.big||0])):v);g.padPaid=Object.assign(fresh().padPaid,s.padPaid||{});
  if(s.s&&!s.sh){g.sh=s.s.map(o=>({own:o.own,stock:o.stock,lvl:0,paid:o.paid||0,upPaid:0}));g.dep=s.s.map(o=>o.dep);delete g.s;if(g.caixa>=4)g.cx2=1}
  while(g.pile.length<6)g.pile.push(0);while(g.dep.length<PR.length)g.dep.push(0);if(!g.items)g.items={};if(g.auto>4)g.auto=4;if(!g.stall)g.stall=[{d:0,u:0},{d:0,u:0}];
  if(g.truck.st==='coming'){g.truck.st='parked';g.truck.x=TRUCKX}if(g.truck.st==='leaving')g.truck.st='away';return g}return null}
@@ -227,9 +230,22 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612092305';
+const GAME_VER='202612092307';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
+
+// instalar o jogo como app na tela do celular
+{let deferred=null;const ib=document.getElementById('instB');
+ const mm=q=>!!(window.matchMedia&&window.matchMedia(q).matches),standalone=()=>mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)')||!!navigator.standalone;
+ if(standalone())ib.style.display='none';
+ if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e});
+ addEventListener('appinstalled',()=>{ib.style.display='none';toast('Pronto!','O Meu Mercado está na tela do seu celular.')});
+ ib.addEventListener('click',async e=>{e.stopPropagation();
+  if(deferred){deferred.prompt();try{await deferred.userChoice}catch(_){}deferred=null;return}
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if(ios)toast('Instalar no iPhone','No Safari, toque em Compartilhar (quadrado com seta) e depois em "Adicionar à Tela de Início".');
+  else toast('Instalar no celular','No Chrome, toque nos 3 pontinhos ⋮ e depois em "Instalar app" ou "Adicionar à tela inicial".')})}
 // menu: junta os botões de cima num só
 {const mb=document.getElementById('menuB'),mp=document.getElementById('menuP');
  mb.addEventListener('pointerdown',e=>e.stopPropagation());mp.addEventListener('pointerdown',e=>e.stopPropagation());
@@ -498,7 +514,7 @@ const maxd=i=>Math.round(PR[i].md*[1,1.5,2][G.big]);
 const cap=()=>4+2*G.cesta,boxCap=()=>2+G.cesta;
 const rocketOn=()=>(G.rocketUntil||0)>Date.now();
 const rocketLeft=()=>{const s=Math.max(0,Math.ceil(((G.rocketUntil||0)-Date.now())/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const speed=()=>140*Math.min(2.4,[1,1.3,1.6][G.tenis]*(rocketOn()?1.6:1)*(G.items.carpet?1.35:G.items.broom?1.2:1));
+const speed=()=>140*Math.min(2.4,[1,1.3,1.6][G.tenis]*(rocketOn()?1.6:1)*(G.items.broom?1.4:G.items.carpet?1.25:1));
 const staffSp=k=>95*[1,1.3,1.6][role(k).lv-1];
 const ckF=()=>[1,.7,.5][G.rapido];
 const worldW=()=>400+AREA_W*G.exp;
@@ -521,7 +537,7 @@ function route(f,t){const zf=f.y<10?0:f.y<125?1:2,zt=t.y<10?0:t.y<125?1:2,p=[];
  if(zt===2){if(zf!==2)p.push({x:200,y:100});p.push({x:200,y:t.y})}
  if(zt===1&&zf===2)p.push({x:200,y:100});
  p.push({x:t.x,y:t.y});return p}
-const ITEMS=[{k:'broom',n:'Vassoura voadora',need:1,d:'Você anda 20% mais rápido.'},{k:'carpet',n:'Tapete voador',need:2,d:'Você anda 35% mais rápido.'},{k:'wand',n:'Varinha mágica',need:3,d:'Chegue perto: ela pega o dinheiro e enche as prateleiras sozinha.'}];
+const ITEMS=[{k:'carpet',n:'Tapete voador',d:'Você anda 25% mais rápido.'},{k:'broom',n:'Vassoura voadora',d:'Você anda 40% mais rápido.'},{k:'wand',n:'Varinha mágica',need:3,d:'Chegue perto: ela pega o dinheiro e enche as prateleiras sozinha.'}];
 let toastT=null;function toast(a,b){const el=document.getElementById('toast');if(!el)return;el.firstChild&&(el.querySelector('b').textContent=a,el.querySelector('span').textContent=b);el.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',4500)}
 function fx(x,y){if(fxT<=0){fxT=.08;pc.push({sx:x,sy:y,t:0})}}
 function float(x,y,s,c){fl.push({x,y,s,c:c||'#1d6b3a',t:1.4,h:1.8})}
@@ -760,7 +776,7 @@ function update(dt){
    else if(v.st==='away'&&v.t>S.trip){v.st='back';v.t=0}
    else if(v.st==='back'&&v.t>5){const pay=Math.round(v.items.reduce((a,p)=>a+PR[p].p,0)+S.fee);G.pile[8]=(G.pile[8]||0)+pay;const sp=DSLOT(v);float(sp.x*U,(sp.z-2)*U,'Entrega +$'+pay,'#1f8a3a');v.items=[];v.st='park';v.t=0}})}
  // itens especiais por meta
- ITEMS.forEach(it=>{if(G.exp>=it.need&&!G.items[it.k]){G.items[it.k]=1;toast('Você ganhou: '+it.n+'!',it.d);save()}});
+ {const m=G.magic||0;[['carpet',1],['broom',2],['wand',3]].forEach(([k,l])=>{if(m>=l&&!G.items[k]){G.items[k]=1;const it=ITEMS.find(i=>i.k===k);toast('Novo item: '+it.n+'!',it.d);save()}})}
  if(G.items.wand){wandT-=dt;if(wandT<=0){for(const j of OS){const d=SHD(j),s=shS(j),p=d.prod;if(s.stock<maxs(j)&&G.dep[p]>0&&dist(P,{x:d.x+70,y:d.y+30})<110){s.stock++;G.dep[p]--;wandFx={j,t:.6};wandT=.12;break}}}}
  if(wandFx){wandFx.t-=dt;if(wandFx.t<=0)wandFx=null}
  // melhorias
@@ -1237,7 +1253,7 @@ function build3D(){
   if(o.anim==='sit')S.yaw=Math.PI;
   if(kind==='me'){const sk=(G.items.carpet||G.items.broom)?'':(rocketOn()?'r':G.tenis?String(G.tenis):'');if(S.skK!==sk){S.skK=sk;if(S.skate){S.g.remove(S.skate);S.skate=null}if(sk){S.skate=makeSkates(sk);S.g.add(S.skate)}}
    if(S.skate&&S.skate.userData.flames)S.skate.userData.flames.forEach(f=>{const s=.7+Math.random()*.6;f.scale.set(1,s,1);f.visible=o.mv})}
-  if(kind==='me'){const rk=G.items.carpet?'carpet':G.items.broom?'broom':'';if(S.rideK!==rk){S.rideK=rk;if(S.ride){S.g.remove(S.ride);S.ride=null}
+  if(kind==='me'){const rk=G.items.broom?'broom':G.items.carpet?'carpet':'';if(S.rideK!==rk){S.rideK=rk;if(S.ride){S.g.remove(S.ride);S.ride=null}
     if(rk){S.ride=makeRide(rk);S.g.add(S.ride)}const body=S.model?S.g.children[0]:null;if(body)body.position.y=(S.base||0)+(rk?.38:0)}
    if(S.ride){S.ride.position.y=.18+Math.sin(T*3)*.05;S.ride.rotation.z=Math.sin(T*2.2)*.04}
    if(G.items.wand&&!S.wand){S.wand=new THREE.Group();S.wand.add(mesh(cyl(.025,.03,.55,6),'#3b2a1e',0,0,0));const st=mesh(sph(.08),'#ffd23f',0,.3,0,{noCast:true});st.material=new THREE.MeshBasicMaterial({color:'#ffd23f'});S.wand.add(st);S.wand.position.set(.45,1.05+(S.rideK?.38:0),.15);S.wand.rotation.z=-.5;S.g.add(S.wand)}
