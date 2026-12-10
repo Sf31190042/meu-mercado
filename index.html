@@ -258,7 +258,7 @@ function openSub(url){if(FIL>=0){toast('Disponível no mercado principal','Volte
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612100717';
+const GAME_VER='202612100740';
 function verCheck(){if(GAME_VER.startsWith('__')||FIL>=0)return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,3000);setInterval(verCheck,120000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});addEventListener('pageshow',()=>verCheck());addEventListener('focus',()=>verCheck());addEventListener('online',()=>verCheck());
 setTimeout(()=>{const b=document.getElementById('updB');if(!b)return;if(!GAME_VER.startsWith('__'))b.textContent='🔄 Atualizar jogo · v'+GAME_VER.slice(4,8)+'.'+GAME_VER.slice(8);b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();forceUpdate()})},0);
@@ -872,7 +872,7 @@ function update(dt){
  // estacionamento pago
  if(G.park&&G.exp>=5){const nS=G.park*6;PKC.forEach(c=>{c.t+=dt;
    if(c.st==='in'&&c.t>=c.dur){c.st='stay';c.t=0;c.dur=22+Math.random()*25}
-   else if(c.st==='stay'&&c.t>=c.dur){c.st='out';c.t=0;c.dur=6;G.pile[7]=(G.pile[7]||0)+6;float(PILE[7].x,PILE[7].y-30,'+$6 estacionamento','#1f8a3a')}});
+   else if(c.st==='stay'&&c.t>=c.dur){c.st='out';c.t=0;c.dur=6;c.started=0;c.wt=0;c.blk=0;G.pile[7]=(G.pile[7]||0)+6;float(PILE[7].x,PILE[7].y-30,'+$6 estacionamento','#1f8a3a')}});
   for(let i=PKC.length-1;i>=0;i--)if(PKC[i].st==='out'&&PKC[i].t>=PKC[i].dur)PKC.splice(i,1);
   pkT-=dt;if(pkT<=0){pkT=7/G.park;const used=new Set(PKC.map(c=>c.slot)),free=[...Array(nS).keys()].filter(i=>!used.has(i));if(free.length){PKC.push({slot:pick(free),st:'in',t:0,dur:6,col:pick(CARCOL),id:'pk'+Math.random()})}}}
  // entregas em casa (motos, carros, caminhões)
@@ -880,9 +880,9 @@ function update(dt){
   want.forEach(([k,n])=>{for(let i=DLV.filter(v=>v.k===k).length;i<n;i++)DLV.push({k,i,st:'park',t:Math.random()*2,items:[],id:'dv'+k+i})});
   DLV.forEach(v=>{const S=DSPEC[v.k];v.t+=dt;
    if(v.st==='park'&&v.t>5+(v.i%3)){const avail=PR.map((_,p)=>p).filter(p=>G.dep[p]>=4);if(avail.length){v.items=[];for(let q=0;q<S.cap;q++){const p=pick(avail);if(G.dep[p]>0){G.dep[p]--;v.items.push(p)}}v.st='load';v.t=0}}
-   else if(v.st==='load'&&v.t>1.6){v.st='go';v.t=0}
+   else if(v.st==='load'&&v.t>1.6){v.st='go';v.t=0;v.started=0;v.wt=0;v.blk=0}
    else if(v.st==='go'&&v.t>DLV_T){v.st='away';v.t=0}
-   else if(v.st==='away'&&v.t>Math.max(8,S.trip-2*(DLV_T-5))){v.st='back';v.t=0}
+   else if(v.st==='away'&&v.t>Math.max(8,S.trip-2*(DLV_T-5))){v.st='back';v.t=0;v.started=0;v.wt=0;v.blk=0}
    else if(v.st==='back'&&v.t>DLV_T){const pay=Math.round(v.items.reduce((a,p)=>a+PR[p].p,0)+S.fee);G.pile[8]=(G.pile[8]||0)+pay;const sp=DSLOT(v);float(sp.x*U,(sp.z-2)*U,'Entrega +$'+pay,'#1f8a3a');v.items=[];v.st='park';v.t=0}})}
  // itens especiais por meta
  {const m=G.magic||0;[['carpet',1],['broom',2],['wand',3]].forEach(([k,l])=>{if(m>=l&&!G.items[k]){G.items[k]=1;const it=ITEMS.find(i=>i.k===k);toast('Novo item: '+it.n+'!',it.d);save()}})}
@@ -1509,22 +1509,26 @@ function build3D(){
      :segPath([[sz,sz],[sz,sz]].map(()=>[sx,sz]),[[96,ROAD_BK],[LD_BK,ROAD_BK],[LD_BK,AZ],[sx+1.6,AZ],[sx,AZ+(sz>AZ?.4:-.4)],[sx,sz]],false));
    const mv=!!sp,pts=sp?sp.pts:null;let q;
    if(mv)q=segPos(sp,ease(v.t/DLV_T));else if(v.st==='away')q={x:110,z:ROAD_OUT,a:0};else q={x:sx,z:sz,a:sl.a};
-   const mk=v.k==='moto'?()=>makeMoto(pick(['#e8453c','#2f9e5b'])):v.k==='carro'?()=>{const c=makeCar('#ffffff',{van:1});c.scale.setScalar(.8);const t=plane(1.6,.5,textTex('ENTREGA','#e8453c','#ffffff',256,64),false);t.position.set(0,.7,.86);c.add(t);return c}:()=>{const t=makeBoxTruck({len:3.2,brand:'ENTREGAS'});t.scale.setScalar(.72);return t};
+   const mk=v.k==='moto'?()=>makeMoto(pick(['#e8453c','#2f9e5b'])):v.k==='carro'?()=>{const c=makeCar('#ffffff',{van:1});c.scale.setScalar(.8);const t=plane(1.6,.5,textTex('ENTREGA','#e8453c','#ffffff',256,64),false);t.position.set(0,.72,.95);t.material.depthWrite=false;c.add(t);return c}:()=>{const t=makeBoxTruck({len:3.2,brand:'ENTREGAS'});t.scale.setScalar(.72);return t};
    E.push({id:v.id,ent:v,kind:v.k,mv,pts,dur:DLV_T,q,vis:v.st!=='away',mk})});
   // 2) não atravessar outro veículo: espera quem está na frente; no estacionamento e no pátio passa um de cada vez
   const inLot=q=>q.x>57.4&&q.x<80.2&&q.z>21.2&&q.z<33.6,inYard=q=>q.x>44.4&&q.x<57.6&&q.z>21.2&&q.z<37.6,zoneOf=q=>inLot(q)?1:inYard(q)?2:0;
   const len=e=>e.kind==='moto'?1.9:e.kind==='cam'?4.2:e.kind==='carro'?3.2:3.9;
   // centro de cada veículo (o caminhão tem a referência na traseira) e direção em que ele anda (de ré é ao contrário)
-  E.forEach(e=>{const k=e.kind==='cam'?2.1:0;e.c={x:e.q.x+Math.cos(e.q.a)*k,z:e.q.z+Math.sin(e.q.a)*k};e.ta=e.q.a+(e.q.rev?Math.PI:0)});
+  // só conta como em movimento quem já saiu do lugar (quem está esperando na vaga é tratado como parado)
+  E.forEach(e=>{e.act=e.mv&&(e.ent.started||e.ent.t/e.dur>.02);const k=e.kind==='cam'?2.1:0;e.c={x:e.q.x+Math.cos(e.q.a)*k,z:e.q.z+Math.sin(e.q.a)*k};e.ta=e.q.a+(e.q.rev?Math.PI:0)});
   E.forEach(e=>{if(!e.mv)return;const ca=Math.cos(e.ta),sa=Math.sin(e.ta);let block=false;
-   for(const o of E){if(o===e||o.vis===false||!o.mv)continue;const dx=o.c.x-e.c.x,dz=o.c.z-e.c.z,fw=dx*ca+dz*sa,lat=Math.abs(-dx*sa+dz*ca);
-    if(fw>.3&&fw<(len(e)+len(o))/2+(e.ent.blk?1.6:.7)&&lat<(e.ent.blk?1.8:1.55)){if(o.mv){const dot=Math.cos(o.ta)*ca+Math.sin(o.ta)*sa;if(dot<.3&&e.id<o.id)continue}block=true;break}}
-   if(block||e.wait){e.ent.wt=(e.ent.wt||0)+dt}if((e.ent.wt||0)>8){block=false;e.ent.wt=-2}
-   if(!block){const f=e.ent.t/e.dur,nq=pathPos(e.pts,ease(f+.06)),z0=zoneOf(e.q),z1=zoneOf(nq),z=z1||z0;
-    if(z&&(z0!==z1||f<.12)){for(const o of E){if(o===e||!o.mv||zoneOf(o.q)!==z)continue;const of_=o.ent.t/o.dur;if(z0===z&&f>=.12)continue;
+   // fila só na rua/pistas e no mesmo sentido; dentro do estacionamento e do pátio vale a regra de um por vez
+   if(zoneOf(e.q)!==2)for(const o of E){if(o===e||o.vis===false||!o.act||zoneOf(o.q)===2)continue;const dot=Math.cos(o.ta)*ca+Math.sin(o.ta)*sa;if(dot<.6)continue;const dx=o.c.x-e.c.x,dz=o.c.z-e.c.z,fw=dx*ca+dz*sa,lat=Math.abs(-dx*sa+dz*ca);
+    if(fw>.3&&fw<(len(e)+len(o))/2+(e.ent.blk?1.6:.7)&&lat<1.4){block=true;break}}
+   // trava desfeita: quem espera demais ganha a vez por 2,5 s (ignora tudo)
+   if((e.ent.wt||0)<0){e.ent.wt=Math.min(0,e.ent.wt+dt);if(e.ent.wt<0){e.ent.blk=0;return}}
+   if(block){e.ent.wt=(e.ent.wt||0)+dt}if((e.ent.wt||0)>3.5){e.ent.wt=-2.5;e.ent.blk=0;return}
+   const mwBefore=block;if(!block){const f=e.ent.t/e.dur,nq=pathPos(e.pts,ease(f+.06)),z0=zoneOf(e.q)===2?2:0,z1=zoneOf(nq)===2?2:0,z=z1||z0;
+    if(z&&(z0!==z1||f<.12)){for(const o of E){if(o===e||!o.act||zoneOf(o.q)!==z)continue;const of_=o.ent.t/o.dur;if(z0===z&&f>=.12)continue;
       if(z0!==z1&&!(zoneOf(o.q)===z))continue;if(z0===z&&f<.12&&of_<.12&&o.id>e.id)continue;block=true;break}}}
    if(block&&!e.ent.blk)e.ent.blk=.6;if(e.ent.blk&&!block){e.ent.blk-=dt;if(e.ent.blk>0)block=true;else e.ent.blk=0}
-   if(block){e.ent.t=Math.max(0,e.ent.t-dt);e.wait=true}else if((e.ent.wt||0)>0)e.ent.wt=Math.max(0,e.ent.wt-dt*2)});
+   if(block){e.ent.t=Math.max(0,e.ent.t-dt);e.wait=true}else{e.ent.started=1;if((e.ent.wt||0)>0)e.ent.wt=Math.max(0,e.ent.wt-dt*2)}});
   // 3) desenhar
   E.forEach(e=>{const o=get(e.id,e.mk);o.visible=e.vis!==false;
    if(e.kind==='cam'){o.position.set(e.q.x,0,e.q.z);const u=o.userData;let ry=-e.q.a;if(u.ry==null)u.ry=ry;let d=ry-u.ry;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;u.ry+=d*Math.min(1,dt*30);o.rotation.y=u.ry;if(e.mv&&!e.wait&&u.spin)u.spin((e.q.rev?-1:1)*dt*6)}
