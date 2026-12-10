@@ -184,7 +184,7 @@ const BATH={st:[{x:656,y:380,w:76,h:86,door:{x:694,y:488},in:{x:694,y:418}},{x:7
 const PADS=[
  {k:'caixa',x:8,y:642,w:84,label:'Caixas',role:1,max:7,area:0,cost:l=>STEPS.caixa[l][1],need:l=>{const s=STEPS.caixa[l];if(!s)return null;if(s[2]==='cx2'&&!G.cx2)return'Abra o caixa 2';if(s[2]==='cx3'&&!(G.cx3&&G.exp>=1))return'Abra o caixa 3';if(s[2]==='cx4'&&!(G.cx4&&G.exp>=2))return'Abra o caixa 4';if(s[2]==='cx5'&&!(G.cx5&&G.exp>=2))return'Abra o caixa 5';return null}},
  {k:'rep',x:96,y:642,w:84,label:'Repositores',role:1,max:12,area:0,cost:l=>STEPS.rep[l][1]},
- {k:'cesta',x:228,y:642,w:84,label:'Cesta maior',max:2,area:0,cost:l=>[80,200][l]},
+ {k:'cesta',x:228,y:642,w:84,label:'Cesta maior',max:5,area:0,cost:l=>[80,200,900,3000,9000][l]},
  {k:'auto',x:312,y:642,w:84,label:'Autoatendimento',max:4,area:0,cost:l=>[500,800,1200,1800][l]},
  {k:'rapido',x:410,y:642,w:72,label:'Caixa rápido',max:2,area:1,cost:l=>[300,700][l]},
  {k:'tenis',x:488,y:642,w:72,label:'Patins',titles:['Patins 1 rodinha','Patins 2 rodinhas'],max:2,area:1,cost:l=>[80,250][l],hideDone:1},
@@ -231,7 +231,7 @@ function openSub(url){save();cloudPush();SUBOPEN=true;const f=document.createEle
  f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:200;background:#1f5e47';document.body.appendChild(f)}
 addEventListener('message',e=>{if(e.data&&e.data.mm==='close'&&SUBOPEN){location.reload()}});
 // atualização automática: se o site tiver versão nova, recarrega
-const GAME_VER='202612092355';
+const GAME_VER='202612092359';
 function verCheck(){if(GAME_VER.startsWith('__'))return;fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();if(v&&v!==GAME_VER&&!SUBOPEN){save();cloudPush();toast('Versão nova do jogo!','Atualizando...');setTimeout(()=>location.replace(location.pathname+'?v='+encodeURIComponent(v)),1500)}}).catch(()=>{})}
 setTimeout(verCheck,8000);setInterval(verCheck,180000);addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 
@@ -273,11 +273,12 @@ const TOUR=[
  {a:'🛒👋',t:'Bem-vindo ao seu mercado!',h:'<p>Você começa com uma lojinha. Os clientes pegam produtos nas prateleiras e pagam no caixa. Você cobra, repõe e junta o dinheiro.</p><p>Arraste o dedo na tela para andar. Para comprar uma melhoria, fique parado em cima da placa.</p>'},
  {a:'🧑‍💼🧺📦',t:'Monte a sua equipe',h:'<ul><li><b>Caixas</b> (até 5): cobram os clientes por você.</li><li><b>Repositores</b> (até 10): enchem as prateleiras.</li><li><b>Estoquistas</b>: descarregam o caminhão no estoque.</li><li><b>Gerente</b>: pede mercadoria e cuida da loja.</li><li><b>Seguranças</b> e <b>tesoureiros</b> para a loja grande.</li></ul>'},
  {a:'🏬➡️🏬',t:'Faça a loja crescer',h:'<p>Amplie a loja até 5 alas, com seções novas: casa, brinquedos e máquinas. Abra café, autoatendimento, estacionamento pago e entregas em casa com motos, carros e caminhões.</p>'},
- {a:'🏭💲',t:'Compre a sua fábrica',h:'<p>Com a loja grande, compre a fábrica. Sem ela, cada caminhão de mercadoria custa <b>40%</b> do preço de venda. Com a fábrica, cai para <b>28%</b>.</p><p>Os operários levam os insumos às máquinas, e o gerente de expedição manda tudo para o mercado sozinho.</p>'},
- {a:'🌾🐄',t:'Depois, a fazenda',h:'<p>A fazenda planta frutas, trigo e milho e cria vacas e gado. Ela abastece a fábrica, e com as duas o custo cai para só <b>15%</b>.</p><p>Com tudo contratado, a fábrica e a fazenda trabalham até enquanto você está fora.</p>'},
+ {a:'🏭💲',t:'Compre a sua fábrica',h:'<p>Com a loja grande, compre a fábrica. Sem ela, cada caminhão de mercadoria custa <b>32%</b> do preço de venda. Com a fábrica, cai para <b>22%</b>.</p><p>Os operários levam os insumos às máquinas, e o gerente de expedição manda tudo para o mercado sozinho.</p>'},
+ {a:'🌾🐄',t:'Depois, a fazenda',h:'<p>A fazenda planta frutas, trigo e milho e cria vacas e gado. Ela abastece a fábrica, e com as duas o custo cai para só <b>12%</b>.</p><p>Com tudo contratado, a fábrica e a fazenda trabalham até enquanto você está fora.</p>'},
  {a:'🚢📦',t:'Importadora',h:'<p>Receba containers com toalhas, louças, panelas, brinquedos e eletrodomésticos. Os funcionários guardam tudo e mandam para o mercado.</p>'},
  {a:'🏘️🕵️🏦',t:'A vila dos amigos',h:'<p>Entre com Google ou Facebook, adicione amigos e dispute o ranking.</p><p>À noite dá para <b>invadir a loja</b> de quem está dormindo: passe pelas câmeras, lasers e seguranças e leve 10% do caixa. Se for pego, paga fiança, advogado e indenização. Proteja-se com câmeras e com o <b>caixa-forte</b>.</p>'},
- {a:'🗺️🚚🏙️',t:'E tem muito mais vindo',h:'<p><span class="soon">EM BREVE</span> Centro de distribuição, mercados em outras cidades, seu próprio banco, comércio entre os amigos da vila e eventos de Natal e Páscoa.</p><p><b>Agora é com você. Bora construir o seu império!</b></p>'}];
+ {a:'🚚🏙️',t:'Centro de distribuição e filiais',h:'<p>Com a fábrica, compre o centro de distribuição pelo Mapa. Ele recebe carretas de mercadoria e abastece os seus mercados em outras cidades: Niterói, São Gonçalo, Rio e mais.</p><p>As filiais vendem sozinhas e o lucro cai no caixa do CD.</p>'},
+ {a:'🗺️🏦',t:'E tem muito mais vindo',h:'<p><span class="soon">EM BREVE</span> Seu próprio banco, comércio entre os amigos da vila e eventos de Natal e Páscoa.</p><p><b>Agora é com você. Bora construir o seu império!</b></p>'}];
 let tourI=0;
 function introHome(){const has=(G.served||0)>0||(G.exp||0)>0;INTRO=true;const el=document.getElementById('intro');el.style.display='flex';
  document.getElementById('introBox').innerHTML='<div class="logo">🛒</div><h1>Meu Mercado</h1><div class="sub">Do mercadinho ao império</div>'+
@@ -464,12 +465,15 @@ function mapRender(){const own=!!(G.farm&&G.farm.own),row=(ic,t,d,btn)=>'<div st
  h+=row('🌾','Fazenda',own?'Frutas, trigo, milho, vacas e gado. Frutas vão para o mercado; o resto vira insumo da fábrica.':'Compre pela fábrica, na placa ao lado da última máquina.',own?B('Ir','go'):'');
  const imp=!!(G.imp&&G.imp.own);
  h+=row('🚢','Importadora',imp?'Traz toalhas, louças, panelas, brinquedos e eletrodomésticos para o mercado.':(G.exp>=5?'Compre por $'+IMP_COST.toLocaleString('pt-BR')+'. Abastece as seções de casa, brinquedos e máquinas.':'Libera quando a loja tiver a seção de Máquinas.'),imp?B('Ir','goimp'):(G.exp>=5?B('Comprar','buyimp',G.coins<IMP_COST):''));
- h+=row('🚚','Centro de distribuição','Em breve: galpões e frota de caminhões.','');
+ const cd=!!(G.cd&&G.cd.own);
+ h+=row('🚚','Centro de distribuição',cd?'Abastece os seus mercados em outras cidades. O lucro das filiais cai no caixa do CD.':(fab?'Compre por $'+CD_COST.toLocaleString('pt-BR')+'. Abra filiais em Niterói, São Gonçalo, Rio e outras cidades.':'Libera depois que você tiver a fábrica.'),cd?B('Ir','gocd'):(fab?B('Comprar','buycd',G.coins<CD_COST):''));
  document.getElementById('mapaP').innerHTML=h}
 document.getElementById('mapa').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-p]'),ov=document.getElementById('mapa');if(!b){if(e.target.id==='mapa')ov.style.display='none';return}
  const v=b.dataset.p;if(v==='close'){ov.style.display='none';return}
  if(v==='buy'&&G.coins>=FARM_COST&&G.exp>=1){G.coins-=FARM_COST;if(!G.farm)G.farm={};G.farm.own=1;save();cloudPush();toast('Fazenda comprada!','Toque em Ir para começar a plantar.');mapRender();return}
  if(v==='buyimp'&&G.coins>=IMP_COST&&G.exp>=5){G.coins-=IMP_COST;if(!G.imp)G.imp={};G.imp.own=1;save();cloudPush();toast('Importadora comprada!','Toque em Ir para receber o primeiro container.');mapRender();return}
+ if(v==='buycd'&&G.coins>=CD_COST&&G.fab&&G.fab.own){G.coins-=CD_COST;if(!G.cd)G.cd={};G.cd.own=1;save();cloudPush();toast('Centro de distribuição comprado!','Toque em Ir e abra a sua primeira filial.');mapRender();return}
+ if(v==='gocd'){save();cloudPush();document.getElementById('mapa').style.display='none';openSub('cd.html');return}
  if(v==='goimp'){save();cloudPush();document.getElementById('mapa').style.display='none';openSub('importadora.html');return}
  if(v==='go'||v==='gofab'){save();cloudPush();b.textContent='Indo...';document.getElementById('mapa').style.display='none';openSub(v==='go'?'fazenda.html':'fabrica.html')}});
 ['pointerdown','touchstart','mousedown'].forEach(ev=>document.getElementById('mapa').addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
@@ -525,7 +529,7 @@ const shelfCost=j=>{if(j<9)return PR[j].c;const d=SHD(j),S=SECTIONS[d.area];retu
 const lvlCost=(j,l)=>l===0?120+30*j:350+60*j;
 const needOf=p=>ownS().filter(j=>SHD(j).prod===p).reduce((a,j)=>a+maxs(j)-shS(j).stock,0);
 const maxd=i=>Math.round(PR[i].md*[1,1.5,2][G.big]);
-const cap=()=>4+2*G.cesta,boxCap=()=>2+G.cesta;
+const cap=()=>[4,6,9,12,16,20][G.cesta||0],boxCap=()=>2+(G.cesta||0);
 const AVATARS=['character-male-e','character-female-a','character-female-c','character-male-b','character-male-d'],AVNAMES=['Léo','Ana','Bia','Caio','Duda'],WAND_OFF=.55;
 function ridesOwned(){const r=[];if(G.tenis)r.push('pat');if(G.items&&G.items.carpet)r.push('carpet');if(G.items&&G.items.broom)r.push('broom');return r}
 function rideSel(){const o=ridesOwned();if(G.rideSel&&o.includes(G.rideSel))return G.rideSel;return o.includes('broom')?'broom':o.includes('carpet')?'carpet':o.includes('pat')?'pat':''}
@@ -536,10 +540,10 @@ const staffSp=k=>95*[1,1.3,1.6][role(k).lv-1];
 const ckF=()=>[1,.7,.5][G.rapido];
 const worldW=()=>400+AREA_W*G.exp;
 const expPad=()=>({x:worldW()-64,y:432,w:58,h:58});
-const MAXEXP=5,FAB_COST=2000000,IMP_COST=800000,BANKPCT=[0,.30,.45,.60,.70],BANKFEE=.02,BANKCOST=[5000,30000,120000,400000];let goT=0;
+const MAXEXP=5,FAB_COST=2000000,IMP_COST=800000,CD_COST=2000000,BANKPCT=[0,.30,.45,.60,.70],BANKFEE=.02,BANKCOST=[5000,30000,120000,400000];let goT=0;
 function planOrder(){const own=ownedP().sort((a,b)=>G.dep[a]/maxd(a)-G.dep[b]/maxd(b)),top=own.slice(0,Math.min(3,own.length)),boxes=[];if(!top.length)return boxes;for(let k=0;k<6+2*G.empil;k++)boxes.push(top[k%top.length]);return boxes}
-// custo da mercadoria: 40% do preço de venda; com a fábrica 28%; com fábrica e fazenda 15% (frutas: 15% com a fazenda; casa/brinquedos/máquinas: 28% com a importadora)
-function costRate(p){const fab=!!(G.fab&&G.fab.own),farm=!!(G.farm&&G.farm.own),imp=!!(G.imp&&G.imp.own);if(p===0)return farm?.15:.40;if(p<=8)return fab?(farm?.15:.28):.40;return imp?.28:.40}
+// custo da mercadoria: 32% do preço de venda; com a fábrica 22%; com fábrica e fazenda 12% (frutas: 12% com a fazenda; casa/brinquedos/máquinas: 22% com a importadora)
+function costRate(p){const fab=!!(G.fab&&G.fab.own),farm=!!(G.farm&&G.farm.own),imp=!!(G.imp&&G.imp.own);if(p===0)return farm?.12:.32;if(p<=8)return fab?(farm?.12:.22):.32;return imp?.22:.32}
 const orderCost=()=>Math.round(10+planOrder().reduce((s,p)=>s+PR[p].p*BOX*costRate(p),0));
 const crateZone=i=>({x:CR[i].x-26,y:46,w:52,h:72});
 const shelfZone=j=>{const d=SHD(j);return{x:d.x-8,y:d.y-14,w:d.w+16,h:76}};
@@ -1287,7 +1291,7 @@ function build3D(){
    if(kind==='me'){const bd=S.g.children[0];if(bd){const tz=(S.skK&&o.mv)?Math.sin(T*4.5)*.14:0;bd.rotation.z+=(tz-bd.rotation.z)*Math.min(1,dt*10)}}}
   else if(o.mv){S.ph+=dt*13;const s=Math.sin(S.ph);S.legL.rotation.x=s*.6;S.legR.rotation.x=-s*.6;S.torso.position.y=.76+Math.abs(s)*.05}else{S.legL.rotation.x*=.8;S.legR.rotation.x*=.8;S.torso.position.y=.76}
   if(key!==S.key){S.key=key;while(S.carry.children.length)S.carry.remove(S.carry.children[0]);
-   if(n){for(let k=0;k<n;k++){const m=c.box?cartonMesh(c.k):prodMesh(c.k,1.25,k);if(c.box){m.scale.set(1.2,1,1.1);m.position.y=k*.36}else{m.position.y=k*.3}m.traverse(q=>q.castShadow=true);S.carry.add(m)}}
+   if(n){for(let k=0;k<n;k++){const m=c.box?cartonMesh(c.k):prodMesh(c.k,1.25,k);if(c.box){m.scale.set(1.2,1,1.1);m.position.y=k*.36}else if(n>8){m.position.x=(k%2?.22:-.22);m.position.y=Math.floor(k/2)*.3}else{m.position.y=k*.3}m.traverse(q=>q.castShadow=true);S.carry.add(m)}}
    if(!S.model){S.armL.position.set(n?-.3:-.38,n?.95:.8,n?.38:0);S.armR.position.set(n?.3:.38,n?.95:.8,n?.38:0)}}
   if(S.basket)S.basket.visible=!!(o.got&&o.got.length);
   return S}
